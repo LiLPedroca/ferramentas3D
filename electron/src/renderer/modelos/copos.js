@@ -14,39 +14,56 @@ export const COPO_NA_MESA = {
   3: { min: [79.3, 79.6], max: [176.8, 176.4] },
   4: { min: [84.4, 84.4], max: [171.6, 171.6] },
 };
-export const coresIniciais = (partes, salvas = []) => partes.map((_p, i) => corPronta(salvas[i], CORES_PADRAO[i % CORES_PADRAO.length]));
-// Prévia sem a assinatura Criae3D do fundo: ela é só pintura nas faces de baixo (z = 0), em duas cores
-// (fundo na cor de detalhes e logo na principal). Na prévia o fundo
-// inteiro fica na cor que mais aparece nele; o arquivo exportado continua com a assinatura.
+// As duas cores do copo (Principal e Detalhes). Cada parte segue a do grupo dela, se não foi pintada à parte.
+export const coresIniciais = (_partes, salvas = []) => CORES_PADRAO.map((padrao, i) => corPronta(salvas[i], padrao));
+// Partes pintadas à parte (modo "Por partes"): { [região]: cor }. Só ficam regiões e cores válidas.
+export function pintadasValidas(partes, salvas) {
+  const saida = {};
+  if (!salvas || typeof salvas !== "object") return saida;
+  for (const p of partes) {
+    const cor = salvas[p.regiao];
+    if (typeof cor === "string" && /^#[0-9a-f]{6}$/i.test(cor)) saida[p.regiao] = corPronta(cor, cor);
+  }
+  return saida;
+}
+// Prévia sem a assinatura Criae3D do fundo. A assinatura é pintura nas faces de baixo e uma lâmina de
+// até 0,2 mm (paredes e teto dela), em duas cores. Só trocar a cor deixava o desenho aparecendo como
+// relevo, então na prévia tudo o que fica até 0,25 mm de altura sai e o fundo vira um disco liso, na cor
+// que mais aparece embaixo. O arquivo exportado continua com a assinatura.
 export function semAssinaturaNoFundo(posicoes) {
-  if (posicoes.length < 2) return posicoes;
   const noFundo = (a, i) => a[i + 2] <= 0.01 && a[i + 5] <= 0.01 && a[i + 8] <= 0.01;
-  // a logo pode ser uma lâmina de até 0,2 mm (paredes e teto dela também saem da prévia)
   const naLamina = (a, i) => a[i + 2] <= 0.25 && a[i + 5] <= 0.25 && a[i + 8] <= 0.25;
   const area = (a, i) => Math.abs((a[i + 3] - a[i]) * (a[i + 7] - a[i + 1]) - (a[i + 4] - a[i + 1]) * (a[i + 6] - a[i])) / 2;
-  const areas = [0, 1].map((k) => {
+  const areas = posicoes.map((a) => {
     let s = 0;
-    for (let i = 0; i < posicoes[k].length; i += 9) if (noFundo(posicoes[k], i)) s += area(posicoes[k], i);
+    for (let i = 0; i < a.length; i += 9) if (noFundo(a, i)) s += area(a, i);
     return s;
   });
-  if (!areas[0] || !areas[1]) return posicoes;
-  const de = areas[0] < areas[1] ? 0 : 1; // a cor menor do fundo (a da logo) passa para a maior
-  const para = 1 - de;
-  const origem = posicoes[de];
-  const fica = [], sai = [];
-  for (let i = 0; i < origem.length; i += 9) (naLamina(origem, i) ? sai : fica).push(i);
-  const copiar = (lista) => {
-    const r = new Float32Array(lista.length * 9);
-    lista.forEach((i, k) => r.set(origem.subarray(i, i + 9), k * 9));
+  if (!areas.some(Boolean)) return posicoes;
+  const para = areas.indexOf(Math.max(...areas));
+  // Centro e raio do fundo, pelos vértices em z = 0.
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const a of posicoes) for (let i = 0; i < a.length; i += 3) if (a[i + 2] <= 0.01) {
+    minX = Math.min(minX, a[i]); maxX = Math.max(maxX, a[i]); minY = Math.min(minY, a[i + 1]); maxY = Math.max(maxY, a[i + 1]);
+  }
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  let raio = 0;
+  for (const a of posicoes) for (let i = 0; i < a.length; i += 3) if (a[i + 2] <= 0.01) raio = Math.max(raio, Math.hypot(a[i] - cx, a[i + 1] - cy));
+  const LADOS = 160;
+  const disco = new Float32Array(LADOS * 9);
+  for (let k = 0; k < LADOS; k++) {
+    const a0 = (k / LADOS) * 2 * Math.PI, a1 = ((k + 1) / LADOS) * 2 * Math.PI;
+    // sentido horário visto de cima: a face olha para baixo, como o fundo do copo
+    disco.set([cx, cy, 0, cx + raio * Math.cos(a1), cy + raio * Math.sin(a1), 0, cx + raio * Math.cos(a0), cy + raio * Math.sin(a0), 0], k * 9);
+  }
+  return posicoes.map((a, k) => {
+    const fica = [];
+    for (let i = 0; i < a.length; i += 9) if (!naLamina(a, i)) fica.push(i);
+    const r = new Float32Array(fica.length * 9 + (k === para ? disco.length : 0));
+    fica.forEach((i, n) => r.set(a.subarray(i, i + 9), n * 9));
+    if (k === para) r.set(disco, fica.length * 9);
     return r;
-  };
-  const destino = new Float32Array(posicoes[para].length + sai.length * 9);
-  destino.set(posicoes[para]);
-  destino.set(copiar(sai), posicoes[para].length);
-  const saida = [...posicoes];
-  saida[de] = copiar(fica);
-  saida[para] = destino;
-  return saida;
+  });
 }
 
 export function lerPacoteCopo(bytes) {
@@ -65,8 +82,15 @@ export function lerPacoteCopo(bytes) {
     const geometria = new BufferGeometry();
     geometria.setAttribute("position", new Float32BufferAttribute(pos, 3));
     geometria.computeVertexNormals();
-    return { nome: i === 0 ? "Principal" : i === 1 ? "Detalhes" : `Cor ${i + 1}`, cor: p.cor, geometria, slot: i + 1 };
+    // regiao: número da parte no arquivo de regiões; grupo: 0 = Principal, 1 = Detalhes
+    const grupo = p.grupo ?? i;
+    return { nome: p.nome ?? (i === 0 ? "Principal" : i === 1 ? "Detalhes" : `Cor ${i + 1}`), cor: p.cor, geometria, slot: i + 1, regiao: p.regiao ?? i, grupo };
   });
-  return { ...info, partes };
+  return { ...info, cores: info.cores ?? info.partes.map((p) => p.cor), partes };
 }
-export const aplicarCores = (partes, cores) => partes.map((p, i) => ({ ...p, cor: /^#[0-9a-f]{6}$/i.test(cores[i]) ? cores[i] : p.cor }));
+// Cor de cada parte: a pintada à parte (pintadas[região]) ou a do grupo dela.
+const corValida = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
+export const aplicarCores = (partes, cores, pintadas = {}) => partes.map((p, i) => {
+  const cor = pintadas[p.regiao ?? i] ?? cores[p.grupo ?? i];
+  return { ...p, cor: corValida(cor) ? cor : p.cor };
+});

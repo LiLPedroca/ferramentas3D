@@ -383,8 +383,10 @@ function registrarDados() {
   }));
   ipcMain.handle("copos:ler", comTela(async (_e, id, original) => {
     if (![1, 2, 3, 4].includes(id)) throw new Error("Copo inválido.");
-    const bytes = await require("node:fs/promises").readFile(path.join(pastaFontes, "..", "copos", `${id}.${original ? "3mf" : "bin.gz"}`));
-    return new Uint8Array(original ? bytes : require("node:zlib").gunzipSync(bytes));
+    // original: true = 3MF nativo; "regioes" / "multipartes-regioes" = partes da pintura "Por partes"; senão = prévia
+    const arquivo = original === "regioes" || original === "multipartes-regioes" ? `${id}-${original}.bin.gz` : `${id}.${original ? "3mf" : "bin.gz"}`;
+    const bytes = await require("node:fs/promises").readFile(path.join(pastaFontes, "..", "copos", arquivo));
+    return new Uint8Array(original === true ? bytes : require("node:zlib").gunzipSync(bytes));
   }));
   ipcMain.handle(
     "fontes:ler",
@@ -1059,6 +1061,10 @@ app.whenReady().then(() => {
       };
       setTimeout(() => capturar().catch(falhou), 2000);
       const capturar = async () => {
+        // A janela "Vamos começar?" (nome de quem usa) não entra nas capturas: clica em "Agora não".
+        await janela.webContents.executeJavaScript(
+          `document.getElementById("dialogo-boas-vindas")?.open && document.getElementById("bv-pular")?.click()`,
+        );
         const aba = process.env.FERRAMENTAS_ABA;
         if (aba) {
           await janela.webContents.executeJavaScript(`window.irPara(${JSON.stringify(aba)})`);

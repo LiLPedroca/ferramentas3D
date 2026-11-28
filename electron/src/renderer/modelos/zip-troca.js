@@ -56,7 +56,7 @@ export function trocarNoZip(bytes, trocar) {
     const novo = trocar(e.nome, () => conteudo(e));
     if (novo !== undefined) {
       const dados = typeof novo === 'string' ? strToU8(novo) : novo;
-      metodo = 8; crc = crc32(dados); tamanho = dados.length; compactado = deflateSync(dados, { level: 6 });
+      metodo = 8; crc = crc32(dados); tamanho = dados.length; compactado = deflateSync(dados, { level: dados.length > 20e6 ? 1 : 6 }); // malhas grandes (partes pintadas): compactação rápida
     }
     const flags = e.utf8 ? 0x800 : 0, n = e.nomeBytes.length;
     const local = new Uint8Array(30 + n), lv = new DataView(local.buffer);

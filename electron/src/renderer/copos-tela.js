@@ -1,5 +1,6 @@
-import { CATALOGO_COPOS, COPOS_EM_AJUSTE, COPOS_MULTIPARTES, COPO_NA_MESA, lerPacoteCopo, aplicarCores, coresIniciais } from './modelos/copos.js';
-import { colorir3mf, colorir3mfMultipartes, gerarStlNativoCopo, stlComLogos } from './modelos/copos-exportar.js';
+import { CATALOGO_COPOS, COPOS_EM_AJUSTE, COPOS_MULTIPARTES, COPO_NA_MESA, lerPacoteCopo, aplicarCores, coresIniciais, pintadasValidas } from './modelos/copos.js';
+import { colorir3mf, colorir3mfMultipartes, gerarStlNativoCopo, pinturaPorPartes, stlComLogos } from './modelos/copos-exportar.js';
+import { lerPacoteRegioes } from './modelos/copos-regioes.js';
 import { anguloDaNovaCopia, caixaDaLogo, limitarNoCopo, logoNaCurva, pecasNaMesa, medirTubo, passaDoTubo, raioEm } from './modelos/logo-copo.js';
 import { abrirLogoNoCopo } from './logo-tela.js';
 import { abrirNomeNoCopo, refazerNome, resumoDoNome } from './nome-copo-tela.js';
@@ -12,6 +13,8 @@ import { preencherDoModelo } from './calculadora-tela.js';
 
 const $ = id => document.getElementById(id);
 let pacote, cores = [], previa, id = 1, pedido = 0, atual = null, ocupado = false, pronto = false;
+// Pintura "Por partes": pintadas = { [região]: cor } (o resto segue Principal/Detalhes); escolhida = índice da parte.
+let pintadas = {}, modoPartes = false, escolhida = null;
 const acoes = ['cp-salvar', 'cp-custo', 'cp-stl', 'cp-3mf', 'cp-fatiador', 'cp-base', 'cp-logo-adicionar', 'cp-logo-meus', 'cp-logo-editar', 'cp-logo-clonar', 'cp-logo-remover', 'cp-logo-remover-esta', 'cp-nome-adicionar', 'cp-nome-editar', 'cp-nome-clonar', 'cp-nome-remover', 'cp-nome-remover-esta'];
 function bloquear(sim) {
   ocupado = sim;
@@ -19,24 +22,79 @@ function bloquear(sim) {
   const multipartes = COPOS_MULTIPARTES.includes(id);
   $('cp-multipartes').disabled = sim || !pronto || !multipartes;
   $('cp-multipartes').hidden = !multipartes;
-  document.querySelectorAll('#cp-cores button').forEach(input => { input.disabled = sim || !pronto; });
+  document.querySelectorAll('#cp-cores-grupo button').forEach(input => { input.disabled = sim || !pronto; });
 }
-function pintar() { previa?.colorir(cores); }
+const GRUPOS = ['Principal', 'Detalhes'];
+const coresDasPartes = () => aplicarCores(pacote.partes, cores, pintadas);
+function pintar() { if (pacote) previa?.colorir(coresDasPartes().map(p => p.cor)); }
+// Uma linha da aba Cores: nome e os botões das cores prontas.
+function linhaDeCor(nome, atual, aoEscolher) {
+  const linha = document.createElement('div'); linha.className = 'copos-cor';
+  const span = document.createElement('span'); span.textContent = nome;
+  const paleta = document.createElement('div'); paleta.className = 'ch-paleta'; paleta.setAttribute('aria-label', `Cor ${nome.toLowerCase()}`);
+  criarPaleta(paleta, cor => { aoEscolher(cor); marcarPaleta(paleta, cor); pintar(); });
+  marcarPaleta(paleta, atual);
+  linha.append(span, paleta); return linha;
+}
 function controles() {
-  $('cp-cores').replaceChildren(...pacote.partes.map((p, i) => {
-    const linha = document.createElement('div'); linha.className = 'copos-cor';
-    const span = document.createElement('span'); span.textContent = p.nome;
-    const paleta = document.createElement('div'); paleta.className = 'ch-paleta'; paleta.setAttribute('aria-label', `Cor ${p.nome.toLowerCase()}`);
-    criarPaleta(paleta, cor => { cores[i] = cor; marcarPaleta(paleta, cor); pintar(); });
-    marcarPaleta(paleta, cores[i]);
-    linha.append(span, paleta); return linha;
-  }));
+  $('cp-cores').replaceChildren(...GRUPOS.map((nome, i) => linhaDeCor(nome, cores[i], cor => { cores[i] = cor; if (escolhida !== null) mostrarParte(); })));
+  mostrarParte();
+}
+// Modo "Por partes": a dica ou a parte escolhida (nome, cores e "Voltar à cor de …").
+function mostrarParte() {
+  $('cp-modo-duas').setAttribute('aria-pressed', String(!modoPartes));
+  $('cp-modo-partes').setAttribute('aria-pressed', String(modoPartes));
+  $('cp-cores').hidden = modoPartes;
+  $('cp-partes').hidden = !modoPartes;
+  const p = modoPartes && escolhida !== null ? pacote?.partes[escolhida] : null;
+  $('cp-partes-dica').hidden = Boolean(p);
+  $('cp-parte').hidden = !p;
+  previa?.realcarParte(p ? escolhida : null);
+  if (!p) { $('cp-parte').replaceChildren(); return; }
+  const linha = linhaDeCor(p.nome, pintadas[p.regiao] ?? cores[p.grupo], cor => { pintadas[p.regiao] = cor; mostrarParte(); });
+  if (pintadas[p.regiao]) {
+    const voltar = document.createElement('button');
+    voltar.type = 'button'; voltar.className = 'botao-secundario';
+    voltar.textContent = `Voltar à cor de ${GRUPOS[p.grupo]}`;
+    voltar.addEventListener('click', () => { delete pintadas[p.regiao]; pintar(); mostrarParte(); });
+    linha.append(voltar);
+  }
+  $('cp-parte').replaceChildren(linha);
+}
+function trocarModo(partes) {
+  if (ocupado || !pronto) return;
+  modoPartes = partes;
+  escolhida = null;
+  mostrarParte();
+}
+// Clique (sem arrastar) numa parte do copo, no modo "Por partes", escolhe a parte.
+function ligarPintura() {
+  const area = $('cp-3d');
+  let inicio = null;
+  area.addEventListener('pointerdown', ev => { inicio = ev.button === 0 && modoPartes ? [ev.clientX, ev.clientY] : null; });
+  area.addEventListener('pointerup', ev => {
+    const de = inicio;
+    inicio = null;
+    if (!de || !pronto || ocupado || !previa || Math.hypot(ev.clientX - de[0], ev.clientY - de[1]) > 5) return;
+    const i = previa.parteNoPonto(ev.clientX, ev.clientY);
+    if (i === null) return;
+    escolhida = i;
+    mostrarParte();
+  });
 }
 // Nome do copo nos arquivos: o de Meus modelos, ou "Copo N".
 const nomeDoCopo = () => atual?.nome ?? `Copo ${id}`;
 
-async function carregar(novo, salvas) {
-  const ticket = ++pedido; id = novo; pronto = false; bloquear(true); $('cp-status').textContent = 'Carregando copo…';
+// Cartão animado de "Enchendo seu copo…" no meio da prévia (mesmo visual do "Arquivo salvo").
+function carregando(sim) {
+  const caixa = $('cp-carregando');
+  if (!caixa || (sim && !caixa.hidden)) return; // já está na tela: não reinicia o pulinho
+  caixa.hidden = !sim;
+  caixa.classList.remove('entrando');
+  if (sim) { void caixa.offsetWidth; caixa.classList.add('entrando'); }
+}
+async function carregar(novo, salvas, pintadasSalvas) {
+  const ticket = ++pedido; id = novo; pronto = false; bloquear(true); $('cp-status').textContent = ''; carregando(true);
   document.querySelectorAll('#cp-catalogo button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.id) === novo)));
   try {
     const r = await window.modelos.lerCopo(novo);
@@ -45,15 +103,18 @@ async function carregar(novo, salvas) {
     const anterior = pacote;
     pacote = lerPacoteCopo(r.dados);
     cores = coresIniciais(pacote.partes, salvas ?? []);
+    pintadas = pintadasValidas(pacote.partes, pintadasSalvas);
+    escolhida = null;
+    if (Object.keys(pintadas).length) modoPartes = true;
     previa ??= criarPrevia($('cp-3d'), { frente: true, gradeSuave: true });
-    previa.mostrar(aplicarCores(pacote.partes, cores)); previa.enquadrar();
+    previa.mostrar(coresDasPartes()); previa.enquadrar();
     anterior?.partes.forEach(p => p.geometria.dispose());
     tubo = medirTubo(pacote.partes);
     for (const peca of Object.values(pecas)) if (peca) peca.copias = peca.copias.map(c => ({ ...c, z: limitarNoCopo(c.z, peca.caixa.altura, tubo) }));
     mostrarPecas();
     $('cp-medidas').textContent = '145 mm · Ø interno 81,4 mm';
-    $('cp-status').textContent = ''; controles(); pronto = true; bloquear(false);
-  } catch (e) { if (ticket === pedido) { $('cp-status').textContent = e.message; pronto = false; bloquear(false); } }
+    carregando(false); controles(); pronto = true; bloquear(false);
+  } catch (e) { if (ticket === pedido) { carregando(false); $('cp-status').textContent = e.message; pronto = false; bloquear(false); } }
 }
 function volumeDaMalha(m) {
   const v = m.vertices, t = m.triangulos;
@@ -73,11 +134,18 @@ function volume() {
   }
   return Math.abs(soma / 6);
 }
+const temPintadas = () => Object.keys(pintadas).length > 0;
 async function nativo(material, nome) {
   const escolhidas = [...cores];
   const r = await window.modelos.lerCopo(id, true);
   if (!r.ok) throw Error(r.erro);
-  return { bytes: colorir3mf(r.dados, pacote.partes.map(p => p.cor), escolhidas, { nome, material, logos: pecasParaMesa() }), aviso: avisoDaMesa() };
+  let pintura = null;
+  if (temPintadas()) {
+    const g = await window.modelos.lerCopo(id, 'regioes');
+    if (!g.ok) throw Error(g.erro);
+    pintura = pinturaPorPartes(lerPacoteRegioes(g.dados), escolhidas, pintadas);
+  }
+  return { bytes: colorir3mf(r.dados, pacote.cores, escolhidas, { nome, material, logos: pecasParaMesa(), pintura }), aviso: avisoDaMesa() };
 }
 // Pergunta o material (PLA ou PETG) e só então monta o arquivo; null = cancelou.
 async function comMaterial(fazer) {
@@ -307,6 +375,7 @@ function opcoesParaGuardar() {
   return {
     catalogo: id,
     cores: [...cores],
+    ...(temPintadas() ? { pintadas: { ...pintadas } } : {}),
     ...(pecas.logo ? { logo: { opcoes: pecas.logo.salvo.opcoes, copias: pecas.logo.copias } } : {}),
     ...(pecas.nome ? { nome: { opcoes: pecas.nome.opcoes, copias: pecas.nome.copias } } : {}),
   };
@@ -349,10 +418,16 @@ export function iniciarCopos() {
     return salvarMontando(`${nomeDoCopo()} - multipartes`, '3mf', nome => comMaterial(async material => {
       const r = await window.modelos.lerCopoMultipartes(id);
       if (!r.ok) throw Error(r.erro);
-      return { bytes: colorir3mfMultipartes(r.dados, [...cores], { nome, material, logos: pecasParaMesa(baseNaPlaca()) }), aviso: avisoDaMesa(baseNaPlaca()) };
+      let pintura;
+      if (temPintadas()) {
+        const g = await window.modelos.lerCopo(id, 'multipartes-regioes');
+        if (!g.ok) throw Error(g.erro);
+        pintura = pinturaPorPartes(lerPacoteRegioes(g.dados), [...cores], pintadas);
+      }
+      return { bytes: colorir3mfMultipartes(r.dados, [...cores], { nome, material, logos: pecasParaMesa(baseNaPlaca()), ...(pintura ? { pintura } : {}) }), aviso: avisoDaMesa(baseNaPlaca()) };
     }));
   }));
-  $('cp-fatiador').addEventListener('click', () => executar(() => enviarModeloAoFatiador(aplicarCores(pacote.partes, cores), nomeDoCopo(), nome => comMaterial(material => nativo(material, nome)))));
+  $('cp-fatiador').addEventListener('click', () => executar(() => enviarModeloAoFatiador(coresDasPartes(), nomeDoCopo(), nome => comMaterial(material => nativo(material, nome)))));
 
   $('cp-logo-adicionar').addEventListener('click', editarLogo);
   $('cp-logo-editar').addEventListener('click', editarLogo);
@@ -365,15 +440,19 @@ export function iniciarCopos() {
     $(`cp-${tipo}-remover-esta`).addEventListener('click', () => removerEsta(tipo));
   }
   ligarArrasto();
+  ligarPintura();
+  $('cp-modo-duas').addEventListener('click', () => trocarModo(false));
+  $('cp-modo-partes').addEventListener('click', () => trocarModo(true));
   registrarAoAbrir('caneca', () => { if (!pronto && !ocupado) carregar(id); });
-  window.__coposTeste = { logo: () => pecas.logo, nome: () => pecas.nome, tubo: () => tubo, abrirSalvo: p => abridorDe('caneca')(p), usarNome: r => usarPeca('nome', r), redesenhar: () => mostrarPecas(), previa: () => previa };
+  window.__coposTeste = { logo: () => pecas.logo, nome: () => pecas.nome, tubo: () => tubo, abrirSalvo: p => abridorDe('caneca')(p), usarNome: r => usarPeca('nome', r), redesenhar: () => mostrarPecas(), previa: () => previa, partes: () => pacote?.partes, pintadas: () => pintadas, escolherParte: i => { modoPartes = true; escolhida = i; mostrarParte(); }, pintarParte: (i, cor) => { pintadas[pacote.partes[i].regiao] = cor; pintar(); mostrarParte(); } };
   registrarAbridor('caneca', async p => {
     if (!p.opcoes.catalogo) { irPara('caneca-legado'); return legado(p); }
     if (COPOS_EM_AJUSTE.includes(p.opcoes.catalogo)) { avisarEmAjuste(p.opcoes.catalogo); return; }
     atual = { id: p.id, nome: p.nome };
     pecas.logo = null;
     pecas.nome = null;
-    await carregar(p.opcoes.catalogo, p.opcoes.cores);
+    modoPartes = false;
+    await carregar(p.opcoes.catalogo, p.opcoes.cores, p.opcoes.pintadas);
     if (p.opcoes.logo && p.imagem) {
       $('cp-status').textContent = 'Refazendo a logo…';
       const r = await abrirLogoNoCopo({ opcoes: p.opcoes.logo.opcoes, imagem: p.imagem, correcoes: p.correcoes }, { invisivel: true });

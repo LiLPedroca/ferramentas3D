@@ -1095,3 +1095,34 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
 - Os normalizadores de chaveiro, palavras, caneca, nome-copo, logo e `coresIniciais` dos copos passam a cor por `corPronta`: um projeto antigo abre com a cor mais parecida. Padrões: Branco `#f4f4f4`, Azul `#2463d8`, Preto `#1b1b1b`.
 - NOVIDADES: as entradas de 0.77.0 e 0.78.0 passaram para `versao: "0.79.0"`, porque o botão só mostra as da versão em uso.
 - Pendentes, aguardando o "comece": tirar "Restaurar preto e branco", deixar o aviso "Arquivo salvo" uns 6 s na tela e o aviso ao clicar no Copo 4 em ajustes.
+
+## Trabalho do Claude Code (28/11/2026) — v0.80.0 local: copos pintados por partes
+
+- Só no PC do Pedro (sem push e sem release até ele aprovar). Na NOVIDADES, a pedido dele, entra só "Correções de bugs".
+- **Carregando o copo:** cartão animado no meio da prévia ("Enchendo seu copo…", anel verde girando e copinho enchendo), no visual do "Arquivo salvo" (`#cp-carregando`, `copos.css`).
+- **Aba Cores dos copos:** começa fechada (`details#cp-cores-grupo`), como a Personalização.
+- **Fundo da prévia sem a logo:** `semAssinaturaNoFundo` (`modelos/copos.js`) tira tudo até 0,25 mm de altura e põe um disco liso. Antes ela só repintava, e a logo continuava aparecendo em relevo. Os arquivos exportados continuam com a assinatura.
+- **Modo de captura:** clica sozinho em "Agora não" na janela "Vamos começar?" (`main.cjs`, `capturar`), para os prints não mostrarem essa janela.
+- **Pintura "Por partes":** seletor "Duas cores | Por partes" na aba Cores. Clicar numa parte da prévia escolhe a parte e pinta só ela; o botão "Voltar à cor de Principal/Detalhes" desfaz.
+  - **Partes:** separadas UMA VEZ por `scripts/preparar-regioes-copos.mjs` (rodar com `node --max-old-space-size=14000`), a partir da malha pintada do `<id>.3mf`.
+    - Folhas da pintura da mesma cor que se encostam formam um pedaço.
+    - Os lados de dentro e de fora de uma faixa (mesma cor, mesma altura) viram uma parte só.
+    - Os pedaços pequenos vão para o maior da mesma cor mais perto.
+    - A assinatura do fundo fica numa região escondida que segue a cor do grupo dela.
+    - Nomes automáticos: Boca, Corpo (a maior), Faixa 1…N (de cima para baixo) e Fundo.
+  - **Arquivos gerados:**
+    - `<id>.bin.gz`: a prévia, agora com uma parte por região, com `regiao`, `grupo` e `nome`, e `cores` = filament_colour do 3MF;
+    - `<id>-regioes.bin.gz`: a região de cada folha, na ordem do arquivo;
+    - `<id>-multipartes-regioes.bin.gz`: o mesmo para o multipartes, com `arquivos` e `objetos`.
+  - **Multipartes:** cada peça é encaixada no copo inteiro e cada folha fica com a região da folha do copo inteiro mais perto, da mesma cor.
+    - Encaixe: pela `source_offset` do config quando existe (Copo 1); senão pelo perfil de raio (Copo 4). Copos 2 e 3 já estão montados.
+    - As folhas escondidas (encaixes, ou encostadas numa parte que fica fora da altura da peça) vão para a parte da mesma cor naquela altura.
+    - Na exportação, a extrusora da parte e a do objeto passam a ser a cor que mais aparece na peça; sem isso, o miolo saía na cor antiga.
+  - **Exportação:** `pinturaPorPartes` + `colorir3mf`/`colorir3mfMultipartes`. `repintar`/`repintarModelo` (`modelos/copos-regioes.js`) regravam o `paint_color` mantendo as subdivisões. Filamentos: Principal, Detalhes e depois cada cor nova.
+  - Em Meus modelos: `opcoes.pintadas = { região: cor }`.
+- **Conferido:**
+  - fatiado pela linha de comando (Kobra X 0.4), com Boca vermelha, Faixa 1 azul e Fundo amarelo: o copo inteiro e os 4 multipartes saem com as trocas nas alturas certas;
+  - a argola do Copo 1 sai só vermelha, e o tubo do Copo 2 só preto;
+  - 622 testes.
+- **Não conferido:** imprimir; abrir pela janela do Anycubic.
+- Os pacotes antigos da prévia (`<id>.bin.gz` de antes) não estão mais no repositório de trabalho. O script recria tudo a partir dos `.3mf`.

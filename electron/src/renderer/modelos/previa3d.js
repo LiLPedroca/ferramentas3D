@@ -6,7 +6,7 @@ import { criarRenderizador, mostrarSem3d } from "./webgl.js";
 // Sem WebGL: a prévia vira um aviso e os comandos não fazem nada (exportar etc. continuam funcionando).
 const PREVIA_SEM_3D = {
   sem3d: true, colorir() {}, mostrarGrade() {}, mostrar() {}, enquadrar() {}, verBase() {}, zoom() {},
-  pontoNaPeca: () => null, paraTela: () => null, mmPorPixel: () => 1, modoPintura() {}, nivel: () => 1, aoMudarVista: null,
+  pontoNaPeca: () => null, parteNoPonto: () => null, realcarParte() {}, paraTela: () => null, mmPorPixel: () => 1, modoPintura() {}, nivel: () => 1, aoMudarVista: null,
 };
 
 const mm2 = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -77,6 +77,7 @@ export function criarPrevia(container, opcoes = {}) {
   let tamanho = new THREE.Vector3(10, 10, 10);
   let gradeAtiva = true;
   let vendoBase = false;
+  let realce = null;
 
   const ajustar = () => {
     const l = container.clientWidth;
@@ -181,6 +182,28 @@ export function criarPrevia(container, opcoes = {}) {
       raio.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), camera);
       const acerto = raio.intersectObjects(malhas, false)[0];
       return acerto ? [acerto.point.x, acerto.point.y, acerto.point.z] : null;
+    },
+    // índice da parte (na ordem de mostrar) sob o mouse; null fora da peça ou atrás de uma peça a mais
+    parteNoPonto(clientX, clientY) {
+      const r = renderizador.domElement.getBoundingClientRect();
+      if (!r.width || !malhas.length) return null;
+      raio.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), camera);
+      const acerto = raio.intersectObjects([...malhas, ...extras], false)[0];
+      const i = acerto ? malhas.indexOf(acerto.object) : -1;
+      return i < 0 ? null : i;
+    },
+    // realça uma parte por um instante (brilho azul que some), sem mudar a cor dela; null = nenhuma
+    realcarParte(indice) {
+      clearInterval(realce);
+      malhas.forEach((m) => m.material.emissive.setHex(0x000000));
+      const malha = malhas[indice];
+      if (!malha) return;
+      const inicio = performance.now();
+      realce = setInterval(() => {
+        const t = (performance.now() - inicio) / 700;
+        malha.material.emissive.setRGB(0.11 * Math.max(0, 1 - t), 0.3 * Math.max(0, 1 - t), 0.85 * Math.max(0, 1 - t));
+        if (t >= 1) clearInterval(realce);
+      }, 30);
     },
     // ponto da cena → px (CSS) dentro do quadro da prévia
     paraTela([x, y, z]) {

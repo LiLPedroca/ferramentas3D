@@ -2172,7 +2172,14 @@
       <div class="copos-editor">
         <aside class="copos-painel">
           <section><h2>Modelo</h2><div class="copos-catalogo" id="cp-catalogo"></div></section>
-          <section><h2>Cores</h2><div class="copos-cores" id="cp-cores"></div></section>
+          <details class="cp-cores-grupo" id="cp-cores-grupo"><summary>Cores</summary>
+            <div class="cp-modo-cores" role="group" aria-label="Como pintar o copo"><button type="button" id="cp-modo-duas" aria-pressed="true">Duas cores</button><button type="button" id="cp-modo-partes" aria-pressed="false">Por partes</button></div>
+            <div class="copos-cores" id="cp-cores"></div>
+            <div class="cp-partes" id="cp-partes" hidden>
+              <p class="cp-partes-dica" id="cp-partes-dica">Clique numa parte do copo.</p>
+              <div class="copos-cores cp-parte" id="cp-parte" hidden></div>
+            </div>
+          </details>
           <details class="cp-personalizar" id="cp-personalizar">
             <summary>Personalização</summary>
             <div class="cp-peca cp-logo" id="cp-logo-secao">
@@ -2210,7 +2217,19 @@
         <section class="copos-cena" aria-label="Prévia do copo">
           <span class="copos-capacidade">Capacidade 500ml</span>
           <div id="cp-3d" class="copos-3d"></div>
-          <span class="copos-status" id="cp-status" role="status">Carregando copo…</span>
+          <div class="copos-carregando entrando" id="cp-carregando" role="status" aria-live="polite">
+            <div class="salvo-cartao">
+              <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+                <clipPath id="cpc-dentro"><path d="M19 16 h18 l-2.4 24 h-13.2 z" /></clipPath>
+                <circle class="cpc-anel" cx="28" cy="28" r="25" pathLength="100" />
+                <g clip-path="url(#cpc-dentro)"><rect class="cpc-chopp" x="17" y="16" width="22" height="25" /></g>
+                <path class="cpc-copo" d="M19 16 h18 l-2.4 24 h-13.2 z" />
+              </svg>
+              <p>Enchendo seu copo…</p>
+              <span class="salvo-texto">Já já ele aparece aqui.</span>
+            </div>
+          </div>
+          <span class="copos-status" id="cp-status" role="status"></span>
           <div class="copos-vista"><span id="cp-medidas"></span><div><button type="button" id="cp-base" class="copos-ver-base" disabled>Ver base</button><button type="button" id="cp-menos" aria-label="Afastar">−</button><button type="button" id="cp-ajustar" aria-label="Ajustar à tela" title="Ajustar à tela">⛶</button><button type="button" id="cp-mais" aria-label="Aproximar">+</button></div></div>
         </section>
       </div>

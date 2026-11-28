@@ -23,17 +23,20 @@ export function medirTubo(partes) {
   const cy = (minY + maxY) / 2;
   const n = Math.ceil(altura) + 1;
   const raio = new Float64Array(n); // maior raio em cada faixa de 1 mm
-  const raioDe = partes.map(() => new Float64Array(n));
+  // por grupo (0 = Principal): as partes da pintura "Por partes" dizem o grupo delas
+  const grupoDe = (p, k) => p.grupo ?? k;
+  const raioDe = Array.from({ length: Math.max(0, ...partes.map(grupoDe)) + 1 }, () => new Float64Array(n));
   // maior raio em cada faixa de 1 mm e cada fatia de ângulo (o drapeado e os relevos não são redondos)
   const mapa = new Float32Array(n * ANGULOS);
   partes.forEach((p, k) => {
     const a = p.geometria.attributes.position.array;
+    const g = raioDe[grupoDe(p, k)];
     for (let i = 0; i < a.length; i += 3) {
       const b = Math.min(n - 1, Math.max(0, Math.floor(a[i + 2])));
       const dx = a[i] - cx;
       const dy = a[i + 1] - cy;
       const r = Math.hypot(dx, dy);
-      if (r > raioDe[k][b]) raioDe[k][b] = r;
+      if (r > g[b]) g[b] = r;
       if (r > raio[b]) raio[b] = r;
       const c = b * ANGULOS + fatiaDoAngulo(Math.atan2(dx, -dy));
       if (r > mapa[c]) mapa[c] = r;

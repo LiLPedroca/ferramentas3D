@@ -22,7 +22,10 @@ describe('catálogo de copos', () => {
   it('Copo 4: prévia em preto e branco com 145 mm e malha única que vira STL', () => {
     const pacote = lerPacoteCopo(gunzipSync(ler('4.bin.gz')));
     expect(pacote.altura).toBe(145);
-    expect(pacote.partes.map(p => p.cor)).toEqual(['#000000', '#ffffff']);
+    // uma parte por região (Boca, Corpo, Fundo), cada uma na cor original do grupo dela
+    expect(pacote.cores).toEqual(['#000000', '#ffffff']);
+    expect(pacote.partes.map(p => p.nome)).toEqual(['Boca', 'Corpo', 'Fundo']);
+    expect(pacote.partes.map(p => p.cor)).toEqual(pacote.partes.map(p => pacote.cores[p.grupo]));
     const bytes = ler('4.3mf');
     const stl = gerarStlNativoCopo(bytes);
     expect(new DataView(stl.buffer).getUint32(80, true)).toBeGreaterThan(30000);
