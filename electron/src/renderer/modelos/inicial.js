@@ -169,6 +169,16 @@ export function solidosDoInicial(M, guardar, fontes, o) {
   return { secLetra, letra, nomes, secNomes, base, furos, avisos };
 }
 
+// Volume (mm³) que o fatiador imprime: casca (paredes, topo e fundo) maciça e o miolo com o
+// preenchimento. Valores ajustados ao Anycubic Slicer Next (0.20mm Standard da Kobra X, 2 paredes,
+// 15% de preenchimento): letra, nomes e base ficam a ±5% do peso que o fatiador mostra.
+export const CASCA = 0.75;
+export const PREENCHIMENTO = 0.13;
+export function volumeImpresso(volume, area) {
+  const casca = Math.min(volume, area * CASCA);
+  return casca + (volume - casca) * PREENCHIMENTO;
+}
+
 // ---------- Furo de fechadura ----------
 // cabeça Ø 9 (entra o parafuso), rasgo de 4,5 mm subindo 10 mm, câmara Ø 9 atrás do rasgo
 export const FURO = { raio: 4.5, rasgo: 4.5, subida: 10, fundo: 5, boca: 2.5, margem: 1.5 };
@@ -254,11 +264,12 @@ export function gerarInicial(M, fontes, entrada) {
   const o = validarOpcoesInicial(entrada);
   return comEscopo(M, (guardar) => {
     const s = solidosDoInicial(M, guardar, fontes, o);
-    const partes = [{ nome: "Letra", cor: o.corLetra, ...malhaDoSolido(s.letra, "letra") }];
+    const peca = (nome, cor, solido) => ({ nome, cor, ...malhaDoSolido(solido, nome.toLowerCase()), area: solido.surfaceArea() });
+    const partes = [peca("Letra", o.corLetra, s.letra)];
     s.nomes.forEach((solido, i) => {
-      if (solido) partes.push({ nome: `Nome ${i + 1}`, cor: o.nomes[i].cor, ...malhaDoSolido(solido, `nome ${i + 1}`) });
+      if (solido) partes.push(peca(`Nome ${i + 1}`, o.nomes[i].cor, solido));
     });
-    if (s.base) partes.push({ nome: "Base", cor: o.corLetra, ...malhaDoSolido(s.base, "base") });
+    if (s.base) partes.push(peca("Base", o.corLetra, s.base));
     const caixas = [s.letra, ...s.nomes.filter(Boolean)].map((x) => x.boundingBox());
     const min = [0, 1, 2].map((k) => Math.min(...caixas.map((c) => c.min[k])));
     const max = [0, 1, 2].map((k) => Math.max(...caixas.map((c) => c.max[k])));
@@ -270,6 +281,8 @@ export function gerarInicial(M, fontes, entrada) {
     s.secNomes.forEach((sec, i) => {
       if (sec) camadas.push({ lacos: sec.toPolygons(), cor: o.nomes[i].cor });
     });
-    return { partes, malhas: partes, camadas, caixa: { min, max }, cabe, furos: s.furos, avisos, opcoes: o };
+    // peso: peça grande não sai maciça; conta o volume que o fatiador realmente imprime
+    const malhas = partes.map((p) => ({ nome: p.nome, volume: volumeImpresso(p.volume, p.area) }));
+    return { partes, malhas, camadas, caixa: { min, max }, cabe, furos: s.furos, avisos, opcoes: o };
   });
 }

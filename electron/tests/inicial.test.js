@@ -241,3 +241,21 @@ describe("miniatura", () => {
     expect(r.camadas[0].lacos.length).toBeGreaterThan(0);
   });
 });
+
+describe("peso estimado", () => {
+  // referência: Anycubic Slicer Next, 0.20mm Standard @Kobra X (2 paredes, 15% de preenchimento), PLA
+  it("conta paredes e preenchimento, perto do que o fatiador mostra", () => {
+    const perto = (r, nome, fatiador) => {
+      const g = (r.malhas.find((m) => m.nome === nome).volume / 1000) * 1.24;
+      expect(g, nome).toBeGreaterThan(fatiador * 0.9);
+      expect(g, nome).toBeLessThan(fatiador * 1.1);
+    };
+    const solido = gerarInicial(M, fontes, { inicial: "P", montagem: "pendurar" });
+    perto(solido, "Letra", 113.62);
+    perto(solido, "Nome 1", 12.26);
+    const contorno = gerarInicial(M, fontes, { inicial: "P", estilo: "contorno", montagem: "empe", nomes: [{ texto: "Pedro" }, { texto: "Ana", ligado: true }] });
+    perto(contorno, "Letra", 84.35);
+    perto(contorno, "Nome 1", 26.15);
+    perto(contorno, "Base", 11.9);
+  });
+});
