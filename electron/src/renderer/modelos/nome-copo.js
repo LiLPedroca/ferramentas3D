@@ -1,7 +1,7 @@
 // Nome no copo: o nome do cliente em relevo sobre uma base decorativa, em duas partes fechadas (base e
 // letras). Sem argola nem furo: a peça sai reta na mesa e é moldada no copo. Geometria em mm com o Manifold.
 // Detalhes decorativos (moldura, sombra) saem na cor das letras.
-import { secaoDoTexto } from "./chaveiro.js";
+import { achatarCaminho, caminhoDoTexto, secaoDoTexto } from "./chaveiro.js";
 import { comEscopo, malhaDoSolido, resolverLargura, unirIlhas } from "./manifold.js";
 import { corPronta } from "./cores-prontas.js";
 
@@ -22,6 +22,8 @@ export const BASES_NOME = [
 
 export const numeroDaBase = (id) => BASES_NOME.findIndex((b) => b.id === id) + 1;
 
+export const CAMADA_NOME = 0.2; // mm: o relevo do nome muda de camada em camada
+
 export const PADRAO_NOME_COPO = {
   texto: "Nome",
   fonte: "Lobster",
@@ -30,11 +32,26 @@ export const PADRAO_NOME_COPO = {
   borda: 2.4,
   base: 1.6,
   relevo: 1,
+  camadasBase: 8, // espessura da base (1,6 mm)
+  camadasLetras: 5, // quanto as letras sobem acima da base (1 mm)
+  partes: {}, // relevo por parte: { l0: camadas (1ª letra), detalhe (moldura), sombra }
   corBase: "#f4f4f4",
   corTexto: "#1b1b1b",
 };
 
+// Camadas: base e sombra são a espessura; letras e moldura, quanto sobem acima da base. Só sobem.
+export const LIMITES_CAMADAS_NOME = { base: [4, 16], letras: [1, 10] };
 export const LIMITES_NOME_COPO = { texto: 24, largura: [25, 140] };
+
+// Tipo da parte: "base" para base e sombra (espessura), "letras" para letras e moldura (relevo).
+export const tipoDaParteNome = (id) => (id === "base" || id === "sombra" ? "base" : "letras");
+const PARTE_VALIDA = /^(l\d{1,2}|detalhe|sombra)$/;
+
+function camadasValidas(valor, tipo, padrao) {
+  const n = Number(valor);
+  const [min, max] = LIMITES_CAMADAS_NOME[tipo];
+  return Number.isInteger(n) && n >= min && n <= max ? n : padrao;
+}
 
 export function validarOpcoesNomeCopo(entrada = {}) {
   const o = { ...PADRAO_NOME_COPO, ...entrada };
@@ -46,14 +63,25 @@ export function validarOpcoesNomeCopo(entrada = {}) {
   const [min, max] = LIMITES_NOME_COPO.largura;
   if (!(largura >= min && largura <= max)) throw new Error(`Largura: use de ${min} a ${max} mm.`);
   const cor = (c, padrao) => corPronta(c, padrao);
+  const camadasBase = camadasValidas(o.camadasBase, "base", PADRAO_NOME_COPO.camadasBase);
+  const camadasLetras = camadasValidas(o.camadasLetras, "letras", PADRAO_NOME_COPO.camadasLetras);
+  const partes = {};
+  for (const [id, n] of Object.entries(o.partes && typeof o.partes === "object" ? o.partes : {})) {
+    if (!PARTE_VALIDA.test(id)) continue;
+    const v = camadasValidas(n, tipoDaParteNome(id), null);
+    if (v !== null) partes[id] = v;
+  }
   return {
     texto,
     fonte: String(o.fonte),
     estilo: o.estilo,
     largura,
     borda: PADRAO_NOME_COPO.borda,
-    base: PADRAO_NOME_COPO.base,
-    relevo: PADRAO_NOME_COPO.relevo,
+    base: Math.round(camadasBase * CAMADA_NOME * 1000) / 1000,
+    relevo: Math.round(camadasLetras * CAMADA_NOME * 1000) / 1000,
+    camadasBase,
+    camadasLetras,
+    partes,
     corBase: cor(o.corBase, PADRAO_NOME_COPO.corBase),
     corTexto: cor(o.corTexto, PADRAO_NOME_COPO.corTexto),
   };
@@ -178,6 +206,34 @@ function formaDaBase(M, guardar, arte, cx, o) {
   }
 }
 
+// Cada letra do nome numa seção própria (mesma posição e escala de secaoDoTexto). Onde duas letras se
+// encostam (fontes cursivas), o pedaço fica com a letra de depois. Espaços não viram parte.
+function letrasDoTexto(M, guardar, fonte, texto, largura, todas) {
+  const C = M.CrossSection;
+  const cx = caminhoDoTexto(fonte, texto).getBoundingBox();
+  const escala = largura / (cx.x2 - cx.x1);
+  const tamanho = 100;
+  const porUnidade = tamanho / fonte.unitsPerEm;
+  let x = 0;
+  let anterior = null;
+  const letras = [];
+  [...texto].forEach((caractere, i) => {
+    const glifo = fonte.charToGlyph(caractere);
+    if (anterior) x += fonte.getKerningValue(anterior, glifo) * porUnidade;
+    const lacos = achatarCaminho(glifo.getPath(x, 0, tamanho).commands, 0.02 / escala).map((l) => l.map(([px, py]) => [(px - cx.x1) * escala, (py + cx.y2) * escala]));
+    x += (glifo.advanceWidth ?? 0) * porUnidade;
+    anterior = glifo;
+    if (!caractere.trim() || !lacos.length) return;
+    letras.push({ id: `l${i}`, caractere, secao: guardar(guardar(new C(lacos, "NonZero")).intersect(todas)) });
+  });
+  // a de depois fica por cima: cada letra perde o que as seguintes cobrem
+  for (let k = letras.length - 2; k >= 0; k--) {
+    const depois = letras.length - k === 2 ? letras[k + 1].secao : guardar(C.union(letras.slice(k + 1).map((l) => l.secao)));
+    letras[k].secao = guardar(letras[k].secao.subtract(depois));
+  }
+  return letras.filter((l) => l.secao.area() > 0.01);
+}
+
 function gerarComLarguraDoTexto(M, fonte, o, larguraTexto) {
   return comEscopo(M, (guardar) => {
     const avisos = [];
@@ -186,15 +242,32 @@ function gerarComLarguraDoTexto(M, fonte, o, larguraTexto) {
     const ct = texto.bounds();
     if (ct.max[1] - ct.min[1] < 5) avisos.push("As letras estão baixas. Confira os traços finos antes de imprimir.");
     const { base, detalhe = null, sombra = null } = formaDaBase(M, guardar, texto, ct, o);
-    const relevo = detalhe ? guardar(texto.add(detalhe)) : texto;
+    const letras = letrasDoTexto(M, guardar, fonte, o.texto, larguraTexto, texto);
+    const mm = (n) => Math.round(n * CAMADA_NOME * 1000) / 1000;
+    const sobe = (id) => mm(o.partes[id] ?? o.camadasLetras); // letras e moldura: acima da base
+    const alturaSombra = mm(o.partes.sombra ?? o.camadasBase);
+    // letras (e moldura) com a mesma altura sobem juntas, numa extrusão só
+    const porAltura = new Map();
+    const juntar = (h, secao) => porAltura.set(h, [...(porAltura.get(h) ?? []), secao]);
+    if (letras.length) for (const l of letras) juntar(sobe(l.id), l.secao);
+    else juntar(sobe("l0"), texto);
+    if (detalhe) juntar(sobe("detalhe"), detalhe);
+    const blocos = [...porAltura].map(([h, secoes]) => {
+      const secao = secoes.length === 1 ? secoes[0] : guardar(M.CrossSection.union(secoes));
+      return guardar(guardar(secao.extrude(h)).translate([0, 0, o.base]));
+    });
+    if (sombra) blocos.push(guardar(sombra.extrude(alturaSombra)));
     const solidoBase = guardar(base.extrude(o.base));
-    let solidoLetras = guardar(guardar(relevo.extrude(o.relevo)).translate([0, 0, o.base]));
-    if (sombra) solidoLetras = guardar(solidoLetras.add(guardar(sombra.extrude(o.base))));
+    const solidoLetras = blocos.length === 1 ? blocos[0] : guardar(M.Manifold.union(blocos));
     const cb = (sombra ? guardar(base.add(sombra)) : base).bounds();
-    const lacosBase = [...base.toPolygons()];
-    const camadas = [{ lacos: lacosBase, cor: o.corBase }];
-    if (sombra) camadas.push({ lacos: sombra.toPolygons(), cor: o.corTexto });
-    camadas.push({ lacos: relevo.toPolygons(), cor: o.corTexto });
+    // camadas da prévia 2D, cada parte com o seu id (o clique escolhe a parte)
+    const camadas = [{ id: "base", nome: "Base", lacos: base.toPolygons(), cor: o.corBase }];
+    if (sombra) camadas.push({ id: "sombra", nome: "Sombra", lacos: sombra.toPolygons(), cor: o.corTexto });
+    if (detalhe) camadas.push({ id: "detalhe", nome: "Moldura", lacos: detalhe.toPolygons(), cor: o.corTexto });
+    if (letras.length) for (const l of letras) camadas.push({ id: l.id, nome: `Letra ${l.caractere}`, lacos: l.secao.toPolygons(), cor: o.corTexto });
+    else camadas.push({ id: "l0", nome: "Letras", lacos: texto.toPolygons(), cor: o.corTexto });
+    const alturas = [...porAltura.keys()].map((h) => o.base + h);
+    if (sombra) alturas.push(alturaSombra);
     return {
       malhas: [
         { nome: "Base do nome", cor: o.corBase, ...malhaDoSolido(solidoBase, "base") },
@@ -202,7 +275,7 @@ function gerarComLarguraDoTexto(M, fonte, o, larguraTexto) {
       ],
       camadas,
       caixa: { min: cb.min, max: cb.max },
-      dimensoes: [cb.max[0] - cb.min[0], cb.max[1] - cb.min[1], o.base + o.relevo],
+      dimensoes: [cb.max[0] - cb.min[0], cb.max[1] - cb.min[1], Math.round(Math.max(o.base, ...alturas) * 1000) / 1000],
       avisos,
     };
   });

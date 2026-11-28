@@ -293,6 +293,19 @@ describe("2D para 3D: relevo por cor", () => {
     for (const m of r.malhas) expect(fechada(m), m.nome).toBe(true);
   });
 
+  it("relevo por parte: a altura própria é a final (o relevo da cor não soma de novo) e vai até 12 mm", () => {
+    const r0 = gerarRelevo(M, cores, {});
+    const alvo = r0.partes[0];
+    const relevos = { [alvo.cor]: 3 };
+    const r = gerarRelevo(M, cores, { relevos }, [{ ponto: alvo.ponto, altura: 5, total: true }]);
+    expect(r.partes.find((p) => p.id === alvo.id).altura).toBe(5);
+    // outra parte da mesma cor continua com o relevo da cor
+    for (const p of r.partes.filter((q) => q.cor === alvo.cor && q.id !== alvo.id)) expect(p.altura).toBeCloseTo(3.6, 6);
+    expect(gerarRelevo(M, cores, {}, [{ ponto: alvo.ponto, altura: 12, total: true }]).partes.find((p) => p.id === alvo.id).altura).toBe(12);
+    // sem "total" (modelos antigos): o limite e a soma de antes
+    expect(gerarRelevo(M, cores, {}, [{ ponto: alvo.ponto, altura: 12 }]).partes.find((p) => p.id === alvo.id).altura).toBe(3);
+  });
+
   it("relevo fora de 0 a 10 camadas dá erro em pt-BR", () => {
     expect(() => validarOpcoesRelevo({ relevos: { "#111111": 11 } })).toThrow(/Relevo/);
     expect(() => validarOpcoesRelevo({ relevos: { "#111111": -1 } })).toThrow(/Relevo/);

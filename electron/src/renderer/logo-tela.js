@@ -9,7 +9,7 @@ import { perguntarImpressao, registrarAbridor } from "./modelos-ui.js";
 import { pesoCurto } from "./modelos/estimativa.js";
 import { geometriaDaMalha, posicionarNaOrigem } from "./modelos/geometria.js";
 import { coresDoSvg } from "./modelos/logo.js";
-import { CAMADA, RELEVO_MAXIMO, faixasDoRelevo, gerarRelevo, LIMITES_RELEVO, PADRAO_RELEVO, pontoDentro, trocasDoRelevo } from "./modelos/relevo.js";
+import { ALTURA_EXTRA, CAMADA, RELEVO_MAXIMO, faixasDoRelevo, gerarRelevo, LIMITES_RELEVO, PADRAO_RELEVO, pontoDentro, trocasDoRelevo } from "./modelos/relevo.js";
 import { gerar3mf } from "./modelos/exportar.js";
 import {
   CORES_LOGO, VAZIO, alvoDaCor, aplicarCorrecoes, corMaisProxima, coresAutomaticas, encher, juntarManual, mapaPorAlvos, mapaVazio,
@@ -481,7 +481,11 @@ function mudarParte(mudanca) {
   const parte = modelo?.partes.find((p) => p.id === balao?.id);
   if (!parte || !vinculo) return;
   const alvo = $("lg-balao-todas").checked ? modelo.partes.filter((p) => p.cor === parte.cor) : [parte];
-  if (alvo.every((p) => (mudanca.cor === undefined || p.cor === mudanca.cor) && (mudanca.altura === undefined || p.altura === mudanca.altura))) return;
+  // a peça pode ainda não ter sido refeita (− e + seguidos): para a altura, vale a última escolha da parte
+  const { k: k0, minX: x0, maxY: y0 } = vinculo;
+  const escolhaDa = (p) => escolhas.filter((e) => modelo.partes.find((q) => pontoDentro(q.lacos, [(e.ponto[0] - x0) * k0, (y0 - e.ponto[1]) * k0]))?.id === p.id).at(-1);
+  const alturaDa = (p) => escolhaDa(p)?.altura ?? p.altura;
+  if (alvo.every((p) => (mudanca.cor === undefined || p.cor === mudanca.cor) && (mudanca.altura === undefined || alturaDa(p) === mudanca.altura))) return;
   guardarParaDesfazer({ soEscolhas: true });
   const { k, minX, maxY } = vinculo;
   const parteDoPixel = (e) => modelo.partes.find((q) => pontoDentro(q.lacos, [(e.ponto[0] - minX) * k, (maxY - e.ponto[1]) * k]));
@@ -496,9 +500,11 @@ function mudarParte(mudanca) {
   mapaMudou({ espera: 0, soEscolhas: true });
 }
 
-function alturaDoBalao() {
-  const n = Number(String($("lg-balao-altura").value).replace(",", "."));
-  const [minimo, maximo] = LIMITES_RELEVO.altura;
+// Altura própria da parte (relevo por parte): é a altura final, o relevo da cor não soma por cima.
+function alturaDoBalao(passo = 0) {
+  const n = Number(String($("lg-balao-altura").value).replace(",", ".")) + passo * CAMADA;
+  const minimo = LIMITES_RELEVO.altura[0];
+  const maximo = LIMITES_RELEVO.altura[1] + ALTURA_EXTRA;
   if (!Number.isFinite(n) || n < minimo || n > maximo) {
     $("lg-balao-erro").textContent = `Use de ${formatar(minimo)} a ${formatar(maximo)} mm.`;
     return;
@@ -506,7 +512,7 @@ function alturaDoBalao() {
   $("lg-balao-erro").textContent = "";
   const altura = Math.round(n * 5) / 5; // passo de 0,2 mm (uma camada)
   $("lg-balao-altura").value = formatar(altura);
-  mudarParte({ altura });
+  mudarParte({ altura, total: true });
 }
 
 // Clique (sem arrastar) na peça: abre o balão da parte. Não vale com uma ferramenta de correção ligada.
@@ -1215,7 +1221,9 @@ export function iniciarLogo() {
   preencherCampos();
   pincel.iniciar();
   $("lg-balao-cores").replaceChildren(...CORES_LOGO.map((c) => botaoCor(c, () => mudarParte({ cor: c.hex }))));
-  $("lg-balao-altura").addEventListener("change", alturaDoBalao);
+  $("lg-balao-altura").addEventListener("change", () => alturaDoBalao());
+  $("lg-balao-menos").addEventListener("click", () => alturaDoBalao(-1));
+  $("lg-balao-mais").addEventListener("click", () => alturaDoBalao(1));
   $("lg-balao-altura").addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") alturaDoBalao();
   });

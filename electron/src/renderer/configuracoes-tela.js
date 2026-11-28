@@ -1,7 +1,7 @@
 // Tela de Configurações: dados da calculadora, dados do orçamento (empresa, condições, PDF) e geral.
 import { formatarDocumento, formatarTelefone } from "../core/formatos.js";
 import { abrirSeletorFatiador } from "./fatiador-ui.js";
-import { aoMudarConfig, confirmar, estado, mostrarAviso, registrarAoAbrir, salvarConfig } from "./shell.js";
+import { aoMudarConfig, confirmar, estado, mostrarAviso, registrarAoAbrir, salvarConfig, telaAberta } from "./shell.js";
 import { el } from "./util-tela.js";
 import { atualizarConta } from "./conta-tela.js";
 import { abrirImagem, arquivoEhHeic } from "./imagem-arquivo.js";
@@ -99,7 +99,10 @@ function mostrarLogo() {
   $("c-logo-remover").hidden = !logoAtual;
 }
 
+let digitando = false; // campo mexido desde o último preencher()
+
 function preencher() {
+  digitando = false;
   const c = estado.config;
   const e = c.empresa ?? {};
   const o = c.orcamento ?? {};
@@ -450,6 +453,18 @@ export function iniciarConfiguracoes() {
   $("c-teste-limpar").addEventListener("click", limparTestes);
   $("c-escolher-fatiador").addEventListener("click", () => abrirSeletorFatiador());
   aoMudarConfig(mostrarFatiador);
+  // Algo digitado e ainda não salvo: os dados que chegam da nuvem não apagam.
+  $("tela-configuracoes").addEventListener("input", () => (digitando = true));
+  $("tela-configuracoes").addEventListener("change", () => (digitando = true));
+  window.addEventListener("dados-da-nuvem", (ev) => {
+    if (!ev.detail?.nomes?.includes("configuracoes") || telaAberta() !== "configuracoes") return;
+    if (!digitando) {
+      preencher();
+      mostrarAviso("Chegaram os dados da sua conta.");
+      return;
+    }
+    mostrarAviso("Chegaram dados de outro PC.", { duracao: 8000, acao: { rotulo: "Mostrar", aoClicar: preencher } });
+  });
   registrarAoAbrir("configuracoes", () => {
     atualizarConta();
     mostrarPastas();

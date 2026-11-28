@@ -70,3 +70,46 @@ describe("nome no copo", () => {
     }
   });
 });
+
+// maior Z dos vértices dentro da caixa [x0, x1] (em X)
+function topoEntre(malha, x0, x1) {
+  let z = -Infinity;
+  const v = malha.vertices;
+  for (let i = 0; i < v.length; i += 3) if (v[i] >= x0 && v[i] <= x1) z = Math.max(z, v[i + 2]);
+  return z;
+}
+
+describe("nome no copo: relevo por cor e por parte", () => {
+  it("cada letra vira uma parte (também em fonte cursiva), sem os espaços", () => {
+    const r = gerarNomeCopo(M, fonte("Lobster"), { texto: "Ana Bia", estilo: "moldura", largura: 70 });
+    const ids = r.camadas.map((c) => c.id);
+    expect(ids).toEqual(["base", "detalhe", "l0", "l1", "l2", "l4", "l5", "l6"]);
+    expect(r.camadas.find((c) => c.id === "l4").nome).toBe("Letra B");
+  });
+
+  it("base e letras mudam de camada em camada", () => {
+    const r = gerarNomeCopo(M, fonte("Lobster"), { texto: "Maria", largura: 60, camadasBase: 10, camadasLetras: 8 });
+    expect(r.opcoes.base).toBeCloseTo(2, 6);
+    expect(r.opcoes.relevo).toBeCloseTo(1.6, 6);
+    expect(r.dimensoes[2]).toBeCloseTo(3.6, 5);
+    for (const m of r.malhas) conferirFechada(m);
+  });
+
+  it("uma letra com relevo próprio sobe mais que as outras", () => {
+    const r = gerarNomeCopo(M, fonte("BebasNeue"), { texto: "ANA", estilo: "capsula", largura: 60, partes: { l0: 10 } });
+    for (const m of r.malhas) conferirFechada(m);
+    expect(r.dimensoes[2]).toBeCloseTo(1.6 + 2, 5);
+    const xs = (id) => r.camadas.find((c) => c.id === id).lacos.flat().map((p) => p[0]);
+    const letras = r.malhas[1];
+    expect(topoEntre(letras, Math.min(...xs("l0")) + 0.5, Math.max(...xs("l0")) - 0.5)).toBeCloseTo(3.6, 5);
+    expect(topoEntre(letras, Math.min(...xs("l2")) + 0.5, Math.max(...xs("l2")) - 0.5)).toBeCloseTo(2.6, 5);
+  });
+
+  it("sombra com espessura própria e valores fora do limite voltam ao padrão", () => {
+    const r = gerarNomeCopo(M, fonte("Lobster"), { texto: "Leo", estilo: "sombra", largura: 50, partes: { sombra: 14, detalhe: 99, xyz: 3 } });
+    expect(r.opcoes.partes).toEqual({ sombra: 14 });
+    expect(r.dimensoes[2]).toBeCloseTo(2.8, 5);
+    for (const m of r.malhas) conferirFechada(m);
+    expect(validarOpcoesNomeCopo({ camadasLetras: 0 }).camadasLetras).toBe(5);
+  });
+});

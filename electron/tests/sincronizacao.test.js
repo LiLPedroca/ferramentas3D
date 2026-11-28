@@ -173,6 +173,40 @@ describe("sincronização entre dois PCs", () => {
     expect(casa.avisos.at(-1).estado.erro).toBe("");
   });
 
+  it("empresa e calculadora: a mudança mais nova vale nos dois PCs, mesmo editando nos dois", async () => {
+    const nuvem = nuvemFalsa();
+    const trabalho = await pc(nuvem);
+    const casa = await pc(nuvem);
+    await trabalho.sinc.sincronizar();
+    await casa.sinc.sincronizar();
+
+    // casa mexe na calculadora (e já sincronizou antes); depois o trabalho preenche a empresa e a calculadora
+    await casa.configuracoes.salvar({ calculadora: { precoKg: "90", potenciaW: "200", tarifaKwh: "0.9", custoHora: "2", maoDeObra: "15", lucroPct: "30", valorImpressora: "" } });
+    await new Promise((r) => setTimeout(r, 5));
+    await trabalho.configuracoes.salvar({ empresaParcial: { nome: "Criae3D", telefone: "11 99999-0000" } });
+    await trabalho.configuracoes.salvar({ calculadora: { precoKg: "120", potenciaW: "250", tarifaKwh: "1", custoHora: "3", maoDeObra: "20", lucroPct: "40", valorImpressora: "" } });
+    await trabalho.sinc.sincronizar();
+    await casa.sinc.sincronizar(); // casa mudou antes: a do trabalho é a mais nova e vale
+    await trabalho.sinc.sincronizar();
+
+    for (const lado of [casa, trabalho]) {
+      const c = await lado.configuracoes.ler();
+      expect(c.empresa.nome).toBe("Criae3D");
+      expect(c.calculadora.precoKg).toBe("120");
+    }
+  });
+
+  it("PC novo recebe a empresa da conta", async () => {
+    const nuvem = nuvemFalsa();
+    const trabalho = await pc(nuvem);
+    await trabalho.configuracoes.salvar({ empresaParcial: { nome: "Criae3D" } });
+    await trabalho.sinc.sincronizar();
+    const novo = await pc(nuvem);
+    await novo.sinc.sincronizar();
+    expect((await novo.configuracoes.ler()).empresa.nome).toBe("Criae3D");
+    expect(novo.avisos.at(-1).nomes).toContain("configuracoes");
+  });
+
   it("sincronizar sem mudanças não sobe nada de novo", async () => {
     const nuvem = nuvemFalsa();
     const a = await pc(nuvem);

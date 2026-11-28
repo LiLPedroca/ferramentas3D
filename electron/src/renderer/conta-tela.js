@@ -142,10 +142,12 @@ async function sincronizarAgora() {
 }
 
 // Dados que chegaram de outro PC.
-function aoMudar({ nomes }) {
+async function aoMudar({ nomes }) {
   atualizar();
   if (!nomes?.length) return;
-  if (nomes.includes("configuracoes")) carregarConfig();
+  if (nomes.includes("configuracoes")) await carregarConfig();
+  // a tela Configurações refaz os próprios campos (ou avisa, se algo está sendo digitado)
+  window.dispatchEvent(new CustomEvent("dados-da-nuvem", { detail: { nomes } }));
   const tela = telaAberta();
   if (tela === "configuracoes" || tela === "inicio") return;
   mostrarAviso("Chegaram dados de outro PC.", {

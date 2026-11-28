@@ -2024,10 +2024,14 @@
                 <button type="button" class="fechar" id="lg-balao-fechar" aria-label="Fechar">×</button>
               </div>
               <div class="lg-bolinhas" id="lg-balao-cores" role="group" aria-label="Cor da parte"></div>
-              <label class="campo">
-                <span>Altura</span>
-                <div class="entrada"><input id="lg-balao-altura" inputmode="decimal" /><em>mm</em></div>
-              </label>
+              <div class="campo">
+                <span>Altura desta parte</span>
+                <div class="lg-balao-altura">
+                  <button type="button" class="lg-relevo-botao" id="lg-balao-menos" aria-label="Mais baixa">−</button>
+                  <div class="entrada"><input id="lg-balao-altura" inputmode="decimal" aria-label="Altura desta parte" /><em>mm</em></div>
+                  <button type="button" class="lg-relevo-botao" id="lg-balao-mais" aria-label="Mais alta">+</button>
+                </div>
+              </div>
               <p class="erro-campo" id="lg-balao-erro" role="alert"></p>
               <label class="lg-balao-todas"><input type="checkbox" id="lg-balao-todas" /> Todas desta cor</label>
             </div>
@@ -2685,8 +2689,16 @@
           <label class="campo"><span>Largura</span><div class="entrada"><input id="nc-largura" inputmode="decimal" autocomplete="off" /><em>mm</em></div></label>
           <div class="campo"><span>Cor da base</span><div class="nc-cores" id="nc-cor-base"></div></div>
           <div class="campo"><span>Cor das letras</span><div class="nc-cores" id="nc-cor-texto"></div></div>
+          <div class="campo nc-relevo">
+            <span>Relevo</span>
+            <div class="cp-modo-cores" role="group" aria-label="Como mudar o relevo"><button type="button" id="nc-relevo-cor" aria-pressed="true">Por cor</button><button type="button" id="nc-relevo-parte" aria-pressed="false">Por parte</button></div>
+            <div class="nc-relevo-linhas" id="nc-relevo-cores"></div>
+            <div class="nc-relevo-linhas" id="nc-relevo-partes" hidden><p class="cp-partes-dica" id="nc-parte-dica">Clique numa parte do nome.</p><div class="nc-parte" id="nc-parte" hidden></div></div>
+          </div>
         </div>
         <div class="nc-previa">
+          <div class="cp-modo-cores nc-vistas" role="group" aria-label="Vista da prévia"><button type="button" id="nc-ver-2d" aria-pressed="true">2D</button><button type="button" id="nc-ver-3d" aria-pressed="false">3D</button></div>
+          <div class="nc-3d" id="nc-3d" hidden></div>
           <svg id="nc-svg" role="img" aria-label="Prévia do nome"></svg>
           <p class="nc-estado" id="nc-estado" role="status"></p>
         </div>

@@ -12,6 +12,7 @@ const TOPO = 0.6; // mm (3 camadas de 0,2): com AMS, as cores que não são a ba
 const ILHA_MINIMA = 1.5;
 export const CAMADA = 0.2; // mm: uma camada do relevo por cor
 export const RELEVO_MAXIMO = 10; // camadas (2 mm) // mm²: menor que isso não imprime direito; vira a parte vizinha (ou some)
+export const ALTURA_EXTRA = RELEVO_MAXIMO * CAMADA; // uma parte pode subir até a altura máxima + o relevo máximo
 const COR_FURO = "#ff00ff";
 const virgula = (n) => String(n).replace(".", ",");
 
@@ -350,7 +351,8 @@ function calcularParticao(M, C, cores, o) {
 }
 
 // cores: resultado de coresDoSvg ([{ cor, formas }], arte com 100 de largura, Y para cima).
-// escolhas: [{ ponto: [x, y] na arte, cor?, altura? }]; vale para a parte que contém o ponto (a última ganha).
+// escolhas: [{ ponto: [x, y] na arte, cor?, altura?, total? }]; vale para a parte que contém o ponto (a última ganha).
+// total: a altura já é a final da parte (relevo por parte): o relevo da cor não soma por cima.
 export function gerarRelevo(M, cores, entrada = {}, escolhas = []) {
   const o = validarOpcoesRelevo(entrada);
   const C = M.CrossSection;
@@ -364,10 +366,14 @@ export function gerarRelevo(M, cores, entrada = {}, escolhas = []) {
     if (!p || (e.corOriginal && e.corOriginal !== p.corOriginal)) continue;
     if (typeof e.cor === "string" && /^#[0-9a-f]{6}$/i.test(e.cor)) p.cor = e.cor.toLowerCase();
     const h = Number(e.altura);
-    if (Number.isFinite(h) && h >= LIMITES_RELEVO.altura[0] && h <= LIMITES_RELEVO.altura[1]) p.altura = h;
+    const maximo = LIMITES_RELEVO.altura[1] + (e.total ? ALTURA_EXTRA : 0);
+    if (Number.isFinite(h) && h >= LIMITES_RELEVO.altura[0] && h <= maximo) {
+      p.altura = Math.round(h * 1000) / 1000;
+      p.fixa = e.total === true;
+    }
   }
-  // relevo por cor: depois das escolhas (vale para a cor final da parte)
-  for (const p of partes) if (o.relevos[p.cor]) p.altura = Math.round((p.altura + o.relevos[p.cor] * CAMADA) * 1000) / 1000;
+  // relevo por cor: depois das escolhas (vale para a cor final da parte), menos nas partes com altura própria
+  for (const p of partes) if (o.relevos[p.cor] && !p.fixa) p.altura = Math.round((p.altura + o.relevos[p.cor] * CAMADA) * 1000) / 1000;
   return comEscopo(M, (guardar) => {
     // a parte com a argola leva o anel junto (mesma cor e mesma altura)
     const formaDa = (p) => {

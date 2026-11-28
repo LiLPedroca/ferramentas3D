@@ -135,3 +135,20 @@ body:has(#tela-caneca:not(.oculta)) .interruptor-tema .bolinha-tema { transform:
 .nc-base svg .s { fill:var(--texto); }
 .copos-catalogo button.em-ajuste { opacity:.45; cursor:default; }
 .copos-catalogo button.em-ajuste:hover { border-color:var(--borda); }
+/* Nome no copo: relevo por cor e por parte, prévia 2D e 3D */
+.nc-relevo-linhas { display:grid; gap:8px; margin-top:10px; }
+.nc-relevo-linhas .lg-relevo { justify-content:space-between; font-size:13px; }
+.nc-relevo-linhas .lg-relevo-rotulo { flex:1; color:var(--texto); }
+.nc-relevo-linhas .lg-relevo-mm { min-width:48px; text-align:right; }
+.nc-parte { display:grid; gap:8px; padding:10px 12px; border:1px solid var(--acento); border-radius:10px; }
+.nc-parte strong { font-size:13px; font-weight:600; }
+.nc-parte .botao-secundario { justify-self:start; font-size:12.5px; padding:5px 10px; }
+.nc-vistas { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:2; }
+.nc-3d { position:absolute; inset:0; }
+.nc-3d canvas { display:block; width:100% !important; height:100% !important; }
+.nc-previa svg path[data-parte] { cursor:pointer; }
+.nc-previa svg path.escolhida { stroke:var(--acento); stroke-width:0.5; stroke-dasharray:1.2 0.8; }
+.nc-relevo .cp-modo-cores { margin-top:0; }
+.nc-relevo p.cp-partes-dica { margin:0; padding:12px 14px; border:1px dashed var(--borda); border-radius:10px; text-align:center; font-size:13.5px; color:var(--texto-suave); }
+.nc-vistas.cp-modo-cores { margin-top:0; width:120px; }
+.nc-vistas.cp-modo-cores button { padding:5px 6px; font-size:13px; }

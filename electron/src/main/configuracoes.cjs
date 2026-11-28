@@ -4,6 +4,7 @@
 const { Documento } = require("./armazenamento.cjs");
 const { aplicarAlteracao, normalizarGravado } = require("../core/configuracoes.cjs");
 const { ErroValidacao } = require("../core/validacao.cjs");
+const { marcarDatas } = require("../core/sincronizacao.cjs");
 
 function criarServicoConfiguracoes(pasta) {
   const documento = new Documento(pasta, "configuracoes");
@@ -15,8 +16,10 @@ function criarServicoConfiguracoes(pasta) {
     salvar(alteracao) {
       return documento.alterarValor(async (atual) => {
         const novo = aplicarAlteracao(atual, alteracao);
+        // Quando cada configuração da conta mudou aqui: na nuvem vale a mudança mais nova.
+        const datasNuvem = marcarDatas(normalizarGravado(atual), novo, atual?.datasNuvem);
         // Mantém campos que esta versão não conhece (vindos de versões futuras).
-        return { novo: { ...atual, ...novo }, resultado: novo };
+        return { novo: { ...atual, ...novo, datasNuvem }, resultado: novo };
       });
     },
   };

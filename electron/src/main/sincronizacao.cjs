@@ -6,7 +6,7 @@
 
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const { configParaItens, itensParaConfig, mesclar, resumo, validarItemConfig } = require("../core/sincronizacao.cjs");
+const { configParaItens, datasDosItens, itensParaConfig, mesclar, resumo, validarItemConfig } = require("../core/sincronizacao.cjs");
 const { normalizarGravado } = require("../core/configuracoes.cjs");
 const { ErroSessao } = require("./conta.cjs");
 
@@ -105,11 +105,15 @@ function criarSincronizacao({ pasta, conta, nuvem, colecoes, configuracoes, aoMu
       const doc = configuracoes.documento;
       const mudouConfig = await sincronizarUma(sessao.uid, estado, CONFIG, {
         validar: validarItemConfig,
-        ler: async () => configParaItens(normalizarGravado(await doc.ler())),
+        ler: async () => {
+          const atual = await doc.ler();
+          return configParaItens(normalizarGravado(atual), atual?.datasNuvem);
+        },
         gravar: (juntar) =>
           doc.alterarValor(async (atual) => {
-            const m = juntar(configParaItens(normalizarGravado(atual)));
-            return { novo: { ...atual, ...itensParaConfig(m.itens) }, resultado: m };
+            const m = juntar(configParaItens(normalizarGravado(atual), atual?.datasNuvem));
+            const datasNuvem = { ...(atual?.datasNuvem ?? {}), ...datasDosItens(m.itens) };
+            return { novo: { ...atual, ...itensParaConfig(m.itens), datasNuvem }, resultado: m };
           }, { silencioso: true }),
       });
       if (mudouConfig) mudaram.push(CONFIG);

@@ -1126,3 +1126,18 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
   - 622 testes.
 - **Não conferido:** imprimir; abrir pela janela do Anycubic.
 - Os pacotes antigos da prévia (`<id>.bin.gz` de antes) não estão mais no repositório de trabalho. O script recria tudo a partir dos `.3mf`.
+
+## Trabalho do Claude Code (28/11/2026) — v0.81.0 local: relevo por parte e sincronização das configurações
+
+- Só local (sem push nem release, até o Pedro aprovar). NOVIDADES: só "Correções de bugs", a pedido.
+- **Sincronização das configurações** (empresa, calculadora etc. não chegavam no outro PC):
+  - a tela Configurações (onde fica o login) não refazia os campos quando a config descia da nuvem; parecia vazia e, ao salvar, subia o vazio. Agora `conta-tela.js` dispara `dados-da-nuvem` e `configuracoes-tela.js` refaz os campos (ou avisa com "Mostrar", se algo está sendo digitado);
+  - as chaves de config não tinham data, e quem sincronizava por último sempre vencia. Agora `datasNuvem` (no `configuracoes.json`) guarda quando cada chave mudou (`marcarDatas` ao salvar); o item vai com `atualizadoEm` e vale o mais novo. Chave sem data fica com o mesmo resumo de antes (não sobe tudo de novo).
+- **2D para 3D:** o balão da parte tem − e + na altura (0,2 mm). A altura escolhida ali é a final (`total: true` na escolha): o relevo da cor não soma por cima (antes somava a cada mudança). Vai até 12 mm (10 + 2 de relevo).
+- **Nome no copo:**
+  - relevo "Por cor" (base 4 a 16 camadas, letras 1 a 10) ou "Por parte": clicar numa letra, na moldura, na sombra ou na base (2D ou 3D) e mudar só ela;
+  - cada letra é uma parte (`letrasDoTexto`, também em fonte cursiva; onde letras se encostam, fica com a de depois);
+  - opções novas: `camadasBase`, `camadasLetras` e `partes` (`l<n>`, `detalhe`, `sombra`); modelos antigos abrem com o padrão (1,6 + 1 mm);
+  - prévia 2D | 3D na janela.
+- **Conferido:** testes (dois PCs com a mesma conta; altura por letra na malha); captura da janela em 2D e 3D.
+- **Não conferido:** sincronizar entre dois PCs de verdade; imprimir o nome com letras em alturas diferentes.

@@ -85,14 +85,34 @@ function mesclar({ locais, remotos, base, validar }) {
 }
 
 // Configurações viram "itens" (um por chave), para usar a mesma junção.
-function configParaItens(config) {
-  return CONFIG_NUVEM.filter((c) => config[c] !== undefined).map((c) => ({ id: c, valor: config[c] }));
+// datas: { chave: quando mudou neste PC } (datasNuvem no arquivo). Com data, vale a mudança mais nova
+// entre os PCs; sem data (versões antigas), o item fica igual ao de antes (mesmo resumo).
+function configParaItens(config, datas = {}) {
+  return CONFIG_NUVEM.filter((c) => config[c] !== undefined).map((c) => {
+    const item = { id: c, valor: config[c] };
+    if (typeof datas?.[c] === "string" && datas[c]) item.atualizadoEm = datas[c];
+    return item;
+  });
 }
 
 function itensParaConfig(itens) {
   const config = {};
   for (const i of itens) if (CONFIG_NUVEM.includes(i.id)) config[i.id] = i.valor;
   return config;
+}
+
+// Datas das chaves (para gravar em datasNuvem junto com os valores).
+function datasDosItens(itens) {
+  const datas = {};
+  for (const i of itens) if (CONFIG_NUVEM.includes(i.id) && typeof i.atualizadoEm === "string" && i.atualizadoEm) datas[i.id] = i.atualizadoEm;
+  return datas;
+}
+
+// Chaves da nuvem que mudaram de "antes" para "depois", com a data de agora (o resto fica como estava).
+function marcarDatas(antes, depois, datas = {}, agora = new Date().toISOString()) {
+  const novas = { ...(datas && typeof datas === "object" ? datas : {}) };
+  for (const c of CONFIG_NUVEM) if (JSON.stringify(antes?.[c]) !== JSON.stringify(depois?.[c])) novas[c] = agora;
+  return novas;
 }
 
 function validarItemConfig(item) {
@@ -111,7 +131,9 @@ module.exports = {
   CONFIG_NUVEM,
   TAMANHO_PARTE,
   configParaItens,
+  datasDosItens,
   dividir,
+  marcarDatas,
   itensParaConfig,
   mesclar,
   resumo,

@@ -4,7 +4,10 @@ import modeloImpressao from "../core/impressao.cjs";
 import { escolherFonte } from "./modelos-ui.js";
 import { carregarFonte, familiaCss, FONTES, numeroDaFonte } from "./modelos/fontes.js";
 import { motorDaTela } from "./modelos/manifold.js";
-import { BASES_NOME, gerarNomeCopo, LIMITES_NOME_COPO, numeroDaBase, PADRAO_NOME_COPO, validarOpcoesNomeCopo } from "./modelos/nome-copo.js";
+import { geometriaDaMalha } from "./modelos/geometria.js";
+import { BASES_NOME, CAMADA_NOME, gerarNomeCopo, LIMITES_CAMADAS_NOME, LIMITES_NOME_COPO, numeroDaBase, PADRAO_NOME_COPO, tipoDaParteNome, validarOpcoesNomeCopo } from "./modelos/nome-copo.js";
+import { criarPrevia } from "./modelos/previa3d.js";
+import { pontoDentro } from "./modelos/relevo.js";
 import { el } from "./util-tela.js";
 
 const $ = (id) => document.getElementById(id);
@@ -30,8 +33,98 @@ let opcoes = { ...PADRAO_NOME_COPO };
 let resultado = null; // última peça gerada
 let ticket = 0;
 let temporizador = null;
+let porParte = false; // relevo "Por parte" (senão "Por cor")
+let escolhida = null; // id da parte escolhida (base, sombra, detalhe, l0, l1...)
+let vista = "2d";
+let previa3d = null;
+let geometrias = []; // da prévia 3D (liberadas ao trocar)
 
 const mm = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+// [−] N [+] em camadas, com o resultado em mm ao lado.
+function controleDeCamadas(rotulo, dica, valor, [min, max], aoMudar) {
+  const caixa = el("span", "lg-relevo");
+  caixa.title = dica;
+  const menos = el("button", "lg-relevo-botao", "−");
+  const mais = el("button", "lg-relevo-botao", "+");
+  for (const [b, nome, d] of [[menos, "Menos", -1], [mais, "Mais", 1]]) {
+    b.type = "button";
+    b.setAttribute("aria-label", `${nome}: ${rotulo}`);
+    b.addEventListener("click", () => aoMudar(valor + d));
+  }
+  menos.disabled = valor <= min;
+  mais.disabled = valor >= max;
+  caixa.append(el("span", "lg-relevo-rotulo", rotulo), menos, el("span", "lg-relevo-n", String(valor)), mais, el("span", "lg-relevo-mm", `${mm(valor * CAMADA_NOME)} mm`));
+  return caixa;
+}
+
+const camadasDaParte = (id) => (id === "base" ? opcoes.camadasBase : (opcoes.partes?.[id] ?? (tipoDaParteNome(id) === "base" ? opcoes.camadasBase : opcoes.camadasLetras)));
+
+function mudarParte(id, valor) {
+  if (id === "base") return mudar({ camadasBase: valor });
+  const partes = { ...(opcoes.partes ?? {}) };
+  if (valor === null) delete partes[id];
+  else partes[id] = valor;
+  mudar({ partes });
+}
+
+// Área "Relevo": as linhas por cor (base e letras) ou a parte escolhida.
+function mostrarRelevo() {
+  $("nc-relevo-cor").setAttribute("aria-pressed", String(!porParte));
+  $("nc-relevo-parte").setAttribute("aria-pressed", String(porParte));
+  $("nc-relevo-cores").hidden = porParte;
+  $("nc-relevo-partes").hidden = !porParte;
+  $("nc-relevo-cores").replaceChildren(
+    controleDeCamadas("Base", "Espessura da base, em camadas de 0,2 mm", opcoes.camadasBase, LIMITES_CAMADAS_NOME.base, (v) => mudar({ camadasBase: v })),
+    controleDeCamadas("Letras", "Quanto as letras sobem acima da base, em camadas de 0,2 mm", opcoes.camadasLetras, LIMITES_CAMADAS_NOME.letras, (v) => mudar({ camadasLetras: v })),
+  );
+  const camada = porParte && escolhida ? resultado?.camadas.find((c) => c.id === escolhida) : null;
+  $("nc-parte-dica").hidden = Boolean(camada);
+  $("nc-parte").hidden = !camada;
+  if (!camada) return $("nc-parte").replaceChildren();
+  const tipo = tipoDaParteNome(camada.id);
+  const propria = camada.id !== "base" && opcoes.partes?.[camada.id] !== undefined;
+  const filhos = [
+    el("strong", "", camada.nome),
+    controleDeCamadas(tipo === "base" ? "Espessura" : "Sobe", tipo === "base" ? "Espessura desta parte" : "Quanto esta parte sobe acima da base", camadasDaParte(camada.id), LIMITES_CAMADAS_NOME[tipo], (v) => mudarParte(camada.id, v)),
+  ];
+  if (propria) {
+    const voltar = el("button", "botao-secundario", "Voltar ao relevo da cor");
+    voltar.type = "button";
+    voltar.addEventListener("click", () => mudarParte(camada.id, null));
+    filhos.push(voltar);
+  }
+  $("nc-parte").replaceChildren(...filhos);
+}
+
+function escolherParte(id) {
+  porParte = true;
+  escolhida = id;
+  mostrarRelevo();
+  if (resultado) desenhar(resultado);
+}
+
+// Prévia 3D: a peça de verdade, com as alturas escolhidas.
+function mostrar3d(r) {
+  if (vista !== "3d" || !r) return;
+  previa3d ??= criarPrevia($("nc-3d"), { luzExtra: true });
+  const antigas = geometrias;
+  geometrias = r.malhas.map((m) => geometriaDaMalha(m));
+  previa3d.mostrar(r.malhas.map((m, i) => ({ cor: m.cor, geometria: geometrias[i] })));
+  for (const g of antigas) g.dispose();
+}
+
+function trocarVista(nova) {
+  vista = nova;
+  $("nc-ver-2d").setAttribute("aria-pressed", String(nova === "2d"));
+  $("nc-ver-3d").setAttribute("aria-pressed", String(nova === "3d"));
+  $("nc-svg").style.visibility = nova === "2d" ? "" : "hidden";
+  $("nc-3d").hidden = nova !== "3d";
+  if (nova === "3d") mostrar3d(resultado);
+}
+
+// Parte no ponto (mm) da peça: as de cima primeiro (letras, moldura, sombra, base).
+const parteNoPonto = (ponto) => [...(resultado?.camadas ?? [])].reverse().find((c) => pontoDentro(c.lacos, ponto))?.id ?? null;
 
 function botaoCor(c, aoEscolher) {
   const b = el("button", "im-cor");
@@ -53,6 +146,7 @@ function marcar() {
   $("nc-fonte-numero").textContent = `Fonte ${numeroDaFonte(opcoes.fonte)}`;
   $("nc-fonte-nome").textContent = fonte?.nome ?? opcoes.fonte;
   $("nc-fonte-nome").style.fontFamily = familiaCss(opcoes.fonte);
+  mostrarRelevo();
 }
 
 function estado(texto, erro = false) {
@@ -75,6 +169,11 @@ function desenhar(r) {
       p.setAttribute("stroke", contornoDa(c.cor));
       p.setAttribute("stroke-width", "0.15");
       p.setAttribute("d", caminhoDosLacos(c.lacos));
+      if (c.id) {
+        p.dataset.parte = c.id;
+        p.setAttribute("aria-label", c.nome);
+        if (porParte && c.id === escolhida) p.classList.add("escolhida");
+      }
       return p;
     }),
   );
@@ -97,7 +196,10 @@ async function gerarAgora() {
     if (meu !== ticket) return null;
     const r = gerarNomeCopo(M, fonte, o);
     resultado = r;
+    if (escolhida && !r.camadas.some((c) => c.id === escolhida)) escolhida = null;
     desenhar(r);
+    mostrarRelevo();
+    mostrar3d(r);
     $("nc-medidas").textContent = `${mm(r.dimensoes[0])} × ${mm(r.dimensoes[1])} mm`;
     estado(r.avisos.join(" "));
     $("nc-usar").disabled = false;
@@ -142,6 +244,9 @@ export function abrirNomeNoCopo(salvo = null) {
   $("nc-texto").value = salvo?.texto ?? "";
   $("nc-largura").value = mm(opcoes.largura);
   resultado = null;
+  porParte = Object.keys(opcoes.partes ?? {}).length > 0;
+  escolhida = null;
+  trocarVista("2d");
   $("nc-svg").replaceChildren();
   $("nc-medidas").textContent = "";
   marcar();
@@ -204,6 +309,34 @@ export function iniciarNomeCopo() {
     const r = resultado ?? (await gerarAgora());
     if (!r || !pedido) return;
     terminar({ ...paraGuardar(r), miniatura: miniaturaDoNome(r) });
+  });
+  $("nc-relevo-cor").addEventListener("click", () => {
+    porParte = false;
+    mostrarRelevo();
+    if (resultado) desenhar(resultado);
+  });
+  $("nc-relevo-parte").addEventListener("click", () => {
+    porParte = true;
+    mostrarRelevo();
+  });
+  // clique numa parte da prévia 2D: escolhe a parte (e passa para "Por parte")
+  $("nc-svg").addEventListener("click", (ev) => {
+    const id = ev.target?.closest?.("[data-parte]")?.dataset.parte;
+    if (id) escolherParte(id);
+  });
+  $("nc-ver-2d").addEventListener("click", () => trocarVista("2d"));
+  $("nc-ver-3d").addEventListener("click", () => trocarVista("3d"));
+  // no 3D: clique sem arrastar (arrastar gira a peça)
+  let inicio = null;
+  $("nc-3d").addEventListener("pointerdown", (ev) => {
+    inicio = ev.button === 0 ? { x: ev.clientX, y: ev.clientY } : null;
+  });
+  $("nc-3d").addEventListener("pointerup", (ev) => {
+    if (!inicio || Math.hypot(ev.clientX - inicio.x, ev.clientY - inicio.y) > 5) return;
+    inicio = null;
+    const p = previa3d?.pontoNaPeca(ev.clientX, ev.clientY);
+    const id = p && parteNoPonto([p[0], p[1]]);
+    if (id) escolherParte(id);
   });
   $("nc-cancelar").addEventListener("click", () => terminar(null));
   $("nc-fechar").addEventListener("click", () => terminar(null));

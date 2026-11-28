@@ -6927,6 +6927,16 @@ textarea:focus {
   display: none;
 }
 
+.lg-balao-altura {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lg-balao-altura .entrada {
+  flex: 1;
+}
+
 .lg-balao-todas {
   display: flex;
   align-items: center;
