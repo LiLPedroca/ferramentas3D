@@ -2,7 +2,7 @@
 // Cada peça sai numa placa própria do 3MF, na sua cor (não precisa de AMS).
 import { secaoDoTexto } from "./chaveiro.js";
 import { HEX } from "./cores-prontas.js";
-import { comEscopo, malhaDoSolido } from "./manifold.js";
+import { comEscopo, malhaDoSolido, unirIlhas } from "./manifold.js";
 
 export const REBAIXO = 2; // mm que o nome entra na letra
 export const FUNDO = 4; // mm do fundo fino do estilo Contorno
@@ -112,15 +112,43 @@ const extrudar = (guardar, secao, de, ate) => guardar(guardar(secao.extrude(ate 
 // Sólidos (Manifold) de cada peça, já na posição montada. Tudo passa por guardar().
 export function solidosDoInicial(M, guardar, fontes, o) {
   const secLetra = secaoDaLetra(M, guardar, fonteDe(fontes, o.fonteLetra), o);
+  const contorno = o.estilo === "contorno";
+  const miolo = contorno ? guardar(secLetra.offset(-o.borda, "Round", 2, 64)) : null;
   let letra;
-  if (o.estilo === "contorno") {
-    const miolo = guardar(secLetra.offset(-o.borda, "Round", 2, 64));
+  if (contorno) {
     const borda = guardar(secLetra.subtract(miolo));
     letra = guardar(extrudar(guardar, borda, 0, o.espessura).add(extrudar(guardar, secLetra, 0, FUNDO)));
   } else {
     letra = extrudar(guardar, secLetra, 0, o.espessura);
   }
-  return { secLetra, letra, nomes: [], base: null, avisos: [] };
+
+  // nomes: chapa plana apoiada 2 mm abaixo da face da letra; no Contorno, desce até o fundo dentro da letra
+  const avisos = [];
+  const nomes = [];
+  const secNomes = [];
+  const apoio = o.espessura - REBAIXO;
+  o.nomes.forEach((n, i) => {
+    if (!n.ligado || !n.texto) return;
+    const sec = secaoDoNome(M, guardar, fonteDe(fontes, n.fonte), n);
+    const encosta = guardar(sec.intersect(secLetra));
+    if (encosta.area() < 1) throw new Error(`O nome ${i + 1} não encosta na letra. Mude a posição.`);
+    if (encosta.area() < 0.3 * sec.area()) avisos.push(`O nome ${i + 1} encosta pouco na letra: use cola.`);
+    letra = guardar(letra.subtract(extrudar(guardar, guardar(encosta.offset(FOLGA / 2, "Round", 2, 32)), apoio, o.espessura + 1)));
+    let solido = extrudar(guardar, sec, apoio, apoio + n.espessura);
+    if (contorno) {
+      const dentro = guardar(guardar(sec.intersect(miolo)).offset(-FOLGA / 2, "Round", 2, 32));
+      if (dentro.area() > 1) solido = guardar(solido.add(extrudar(guardar, dentro, FUNDO, apoio + 0.01)));
+    }
+    nomes[i] = solido;
+    secNomes[i] = sec;
+  });
+  return { secLetra, letra, nomes, secNomes, base: null, avisos };
+}
+
+// Seção do nome: altura do texto = tamanho, centro em (x, y), letras soltas ligadas por pontes.
+export function secaoDoNome(M, guardar, fonte, nome) {
+  const sec = secaoComAltura(M, guardar, fonte, nome.texto, nome.tamanho, nome.x, nome.y);
+  return unirIlhas(M, guardar, sec, 2.4);
 }
 
 // Gera as peças: { partes: [{ nome, cor, vertices, triangulos, volume }], caixa, cabe, avisos, opcoes }.
@@ -129,6 +157,9 @@ export function gerarInicial(M, fontes, entrada) {
   return comEscopo(M, (guardar) => {
     const s = solidosDoInicial(M, guardar, fontes, o);
     const partes = [{ nome: "Letra", cor: o.corLetra, ...malhaDoSolido(s.letra, "letra") }];
+    s.nomes.forEach((solido, i) => {
+      if (solido) partes.push({ nome: `Nome ${i + 1}`, cor: o.nomes[i].cor, ...malhaDoSolido(solido, `nome ${i + 1}`) });
+    });
     const b = s.letra.boundingBox();
     return { partes, caixa: { min: b.min, max: b.max }, cabe: true, avisos: s.avisos, opcoes: o };
   });
