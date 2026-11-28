@@ -4,7 +4,7 @@ import { abrirNoFatiador } from "./fatiador-ui.js";
 import modeloFilamento from "../core/filamento.cjs";
 import modeloImpressao from "../core/impressao.cjs";
 import { carregarFilamentos, estoquePorCor, listaDeRolos } from "./filamentos-tela.js";
-import { densidadeDoMaterial, pesoDasMalhas, textoDoPeso, volumeDaGeometria } from "./modelos/estimativa.js";
+import { densidadeDoMaterial, pesoDasMalhas, textoDoPeso, gramasDaParte } from "./modelos/estimativa.js";
 import { gerar3mf, gerarStl } from "./modelos/exportar.js";
 import { materialAtual } from "./modelos/projeto-fatiador.js";
 import { marcar3mf, marcarArquivo, nomeComMarca } from "./modelos/marca.js";
@@ -205,7 +205,7 @@ export async function faltaDeFilamento(partes, densidade = densidadeDoModelo()) 
   for (const p of partes) {
     const cor = modeloFilamento.corProntaDoHex(p.cor);
     if (!cor || !p.geometria) continue;
-    precisa.set(cor, (precisa.get(cor) ?? 0) + (volumeDaGeometria(p.geometria) / 1000) * densidade);
+    precisa.set(cor, (precisa.get(cor) ?? 0) + gramasDaParte(p, densidade));
   }
   const nome = (id) => modeloImpressao.CORES.find((c) => c.id === id)?.nome ?? id;
   const g = (n) => `${Math.ceil(n).toLocaleString("pt-BR")} g`;

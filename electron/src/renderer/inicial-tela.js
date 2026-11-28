@@ -1,11 +1,10 @@
 // Tela da Inicial decorativa com nome: letra grande + 1 ou 2 nomes encaixados, prévia 3D montada.
 // Cada peça sai numa placa própria do 3MF (sem AMS, sem pausas).
 import { calcularCustoModelo, densidadeDoModelo, enviarModeloAoFatiador, salvarModeloComo } from "./modelos-acoes.js";
-import { pesoCurto } from "./modelos/estimativa.js";
 import { gerar3mfVarios } from "./modelos/exportar.js";
 import { carregarFonte } from "./modelos/fontes.js";
 import { geometriaDaMalha } from "./modelos/geometria.js";
-import { gerarInicial, objetosDoInicial, PADRAO_INICIAL } from "./modelos/inicial.js";
+import { gerarInicial, objetosDoInicial, PADRAO_INICIAL, textoDasMedidas } from "./modelos/inicial.js";
 import { motorDaTela } from "./modelos/manifold.js";
 import { criarPrevia } from "./modelos/previa3d.js";
 import { miniatura } from "./modelos/previa2d.js";
@@ -110,9 +109,7 @@ async function gerar() {
     partes = partesDaPrevia(modelo);
     previa3d ??= criarPrevia($("in-3d"), { mesa: [260, 260] });
     previa3d.mostrar(partes);
-    const { min, max } = modelo.caixa;
-    const medidas = [max[0] - min[0], max[1] - min[1], max[2] - min[2]].map(formatar).join(" × ");
-    $("in-medidas").textContent = `${medidas} mm · ${modelo.partes.length} peças · ${pesoCurto(modelo.partes, densidadeDoModelo())}`;
+    $("in-medidas").textContent = textoDasMedidas(modelo, densidadeDoModelo());
     status(modelo.avisos.join(" ") || "Peça pronta. Confira a prévia antes de exportar.", !modelo.cabe);
     habilitar(modelo.cabe);
   } catch (erro) {
@@ -125,11 +122,12 @@ async function gerar() {
 
 const nomeArquivo = () => `Inicial ${modelo.opcoes.inicial} ${modelo.opcoes.nomes.filter((n) => n.ligado && n.texto).map((n) => n.texto).join(" ")}`.trim().slice(0, 60);
 
-// STL: as peças lado a lado, cada uma já na posição de impressão (nome de cabeça para baixo)
+// STL: as peças lado a lado, cada uma já na posição de impressão (nome de cabeça para baixo).
+// volume = o que o fatiador imprime (para o aviso de falta de filamento).
 function partesDeImpressao() {
   let x = 0;
-  return objetosDoInicial(modelo.partes).map((o) => {
-    const p = o.partes[0];
+  return objetosDoInicial(modelo.partes).map((o, i) => {
+    const p = { ...o.partes[0], volume: modelo.malhas[i].volume };
     p.geometria.computeBoundingBox();
     p.geometria.translate(x, 0, 0);
     x += p.geometria.boundingBox.max.x - p.geometria.boundingBox.min.x + 10;
@@ -163,7 +161,10 @@ export function iniciarInicial() {
         }
         mudarNome(i, { [chave]: v });
       });
-      campo.addEventListener("change", () => preencherCampos());
+      campo.addEventListener("change", () => {
+        preencherCampos();
+        gerar();
+      });
     }
   }
   $("in-ligado-2").addEventListener("change", () => mudarNome(1, { ligado: $("in-ligado-2").checked }, true));
@@ -187,7 +188,10 @@ export function iniciarInicial() {
       opcoes = { ...opcoes, [chave]: v };
       agendar();
     });
-    $(id).addEventListener("change", () => preencherCampos());
+    $(id).addEventListener("change", () => {
+      preencherCampos();
+      gerar();
+    });
   }
   for (const b of document.querySelectorAll("[data-in-estilo]")) b.addEventListener("click", () => mudar({ estilo: b.dataset.inEstilo }));
   for (const b of document.querySelectorAll("[data-in-montagem]")) b.addEventListener("click", () => mudar({ montagem: b.dataset.inMontagem }));

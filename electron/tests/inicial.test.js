@@ -5,7 +5,7 @@ import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { gerar3mfVarios } from "../src/renderer/modelos/exportar.js";
 import { comEscopo, carregarManifold } from "../src/renderer/modelos/manifold.js";
-import { FUNDO, REBAIXO, gerarInicial, objetosDoInicial, solidosDoInicial, validarOpcoesInicial } from "../src/renderer/modelos/inicial.js";
+import { FUNDO, REBAIXO, gerarInicial, objetosDoInicial, textoDasMedidas, solidosDoInicial, validarOpcoesInicial } from "../src/renderer/modelos/inicial.js";
 
 const pastaFontes = join(__dirname, "..", "src", "renderer", "assets", "fontes");
 const fontes = new Map();
@@ -257,5 +257,26 @@ describe("peso estimado", () => {
     perto(contorno, "Letra", 84.35);
     perto(contorno, "Nome 1", 26.15);
     perto(contorno, "Base", 11.9);
+  });
+});
+
+describe("correções da revisão", () => {
+  it("inicial com acento vira uma peça só (acento ligado à letra)", () => {
+    for (const inicial of ["É", "Ã"]) {
+      const n = comEscopo(M, (guardar) => {
+        const s = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial({ ...soLetra, inicial, montagem: "nenhuma" }));
+        return s.letra.decompose().map(guardar).length;
+      });
+      expect(n, inicial).toBe(1);
+    }
+  });
+
+  it("linha de medidas mostra o peso impresso, não o maciço", () => {
+    const r = gerarInicial(M, fontes, { inicial: "P", montagem: "pendurar" });
+    const texto = textoDasMedidas(r, 1.24);
+    const gramas = Number(texto.match(/≈ ([\d.]+) g/)[1].replace(".", ""));
+    expect(gramas).toBeGreaterThan(110);
+    expect(gramas).toBeLessThan(150);
+    expect(texto).toMatch(/2 peças/);
   });
 });

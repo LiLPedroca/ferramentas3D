@@ -23,6 +23,10 @@ export function textoDoPeso(peso) {
   return `≈ ${g(peso.total)} g de filamento${detalhe}`;
 }
 
+// Gramas de uma parte { geometria, volume? }: usa o volume impresso quando a tela o calculou
+// (peças grandes não saem maciças); senão, a geometria maciça.
+export const gramasDaParte = (p, densidade = DENSIDADE_PLA) => ((p.volume ?? volumeDaGeometria(p.geometria)) / 1000) * densidade;
+
 // "≈ 4,8 g" (para a linha de medidas da prévia)
 export const pesoCurto = (malhas, densidade) => `≈ ${g(pesoDasMalhas(malhas, densidade).total)} g`;
 

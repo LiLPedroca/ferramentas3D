@@ -2,6 +2,7 @@
 // Cada peça sai numa placa própria do 3MF, na sua cor (não precisa de AMS).
 import { secaoDoTexto } from "./chaveiro.js";
 import { HEX } from "./cores-prontas.js";
+import { pesoCurto } from "./estimativa.js";
 import { geometriaDaMalha, posicionarNaOrigem } from "./geometria.js";
 import { comEscopo, malhaDoSolido, unirIlhas } from "./manifold.js";
 
@@ -104,8 +105,9 @@ function secaoComAltura(M, guardar, fonte, texto, altura, cx = 0, cy = 0) {
 }
 
 // Seção da letra com a altura pedida, centrada em (0, 0).
+// Acentos (É, Ã) viram uma peça só com a letra, ligados por pontes.
 export function secaoDaLetra(M, guardar, fonte, o) {
-  return secaoComAltura(M, guardar, fonte, o.inicial, o.altura);
+  return unirIlhas(M, guardar, secaoComAltura(M, guardar, fonte, o.inicial, o.altura), 2.4);
 }
 
 const extrudar = (guardar, secao, de, ate) => guardar(guardar(secao.extrude(ate - de)).translate([0, 0, de]));
@@ -169,6 +171,14 @@ export function solidosDoInicial(M, guardar, fontes, o) {
   return { secLetra, letra, nomes, secNomes, base, furos, avisos };
 }
 
+// "151,7 × 200 × 24 mm · 2 peças · ≈ 126 g" (linha embaixo da prévia), com o peso impresso.
+export function textoDasMedidas(modelo, densidade) {
+  const { min, max } = modelo.caixa;
+  const fmt = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  const medidas = [max[0] - min[0], max[1] - min[1], max[2] - min[2]].map(fmt).join(" × ");
+  return `${medidas} mm · ${modelo.partes.length} peças · ${pesoCurto(modelo.malhas, densidade)}`;
+}
+
 // Volume (mm³) que o fatiador imprime: casca (paredes, topo e fundo) maciça e o miolo com o
 // preenchimento. Valores ajustados ao Anycubic Slicer Next (0.20mm Standard da Kobra X, 2 paredes,
 // 15% de preenchimento): letra, nomes e base ficam a ±5% do peso que o fatiador mostra.
@@ -200,11 +210,8 @@ function solidoDoFuro(M, guardar, [x, y]) {
   const rasgo = guardar(
     C.hull([guardar(guardar(C.circle(FURO.rasgo / 2, 32)).translate([x, y])), guardar(guardar(C.circle(FURO.rasgo / 2, 32)).translate([x, y + FURO.subida]))]),
   );
-  return guardar(
-    extrudar(guardar, cabeca, -1, FURO.fundo)
-      .add(extrudar(guardar, rasgo, -1, FURO.boca + 0.01))
-      .add(extrudar(guardar, camara, FURO.boca, FURO.fundo)),
-  );
+  const comRasgo = guardar(extrudar(guardar, cabeca, -1, FURO.fundo).add(extrudar(guardar, rasgo, -1, FURO.boca + 0.01)));
+  return guardar(comRasgo.add(extrudar(guardar, camara, FURO.boca, FURO.fundo)));
 }
 
 // Onde cabe o furo: no meio, o mais alto possível a partir de 15% da altura; senão, dois furos

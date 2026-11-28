@@ -3,7 +3,8 @@ import { join } from "node:path";
 import * as opentype from "opentype.js";
 import { describe, expect, it } from "vitest";
 import { gerarChaveiro } from "../src/renderer/modelos/chaveiro.js";
-import { densidadeDoMaterial, pesoCurto, pesoDasMalhas, textoDoPeso } from "../src/renderer/modelos/estimativa.js";
+import * as THREE from "three";
+import { densidadeDoMaterial, gramasDaParte, pesoCurto, pesoDasMalhas, textoDoPeso } from "../src/renderer/modelos/estimativa.js";
 import { carregarManifold } from "../src/renderer/modelos/manifold.js";
 
 describe("peso estimado do filamento", () => {
@@ -38,5 +39,16 @@ describe("peso estimado do filamento", () => {
     const peso = pesoDasMalhas(r.malhas);
     expect(peso.total).toBeGreaterThan(1);
     expect(peso.total).toBeLessThan(20);
+  });
+});
+
+describe("gramas de uma parte (aviso de falta de filamento)", () => {
+  it("usa o volume impresso da parte quando ele existe", () => {
+    const geometria = new THREE.BoxGeometry(10, 10, 10); // 1000 mm³ maciço
+    expect(gramasDaParte({ geometria, volume: 200 }, 1)).toBeCloseTo(0.2, 5);
+  });
+  it("sem volume, conta a geometria maciça", () => {
+    const geometria = new THREE.BoxGeometry(10, 10, 10);
+    expect(gramasDaParte({ geometria }, 1)).toBeCloseTo(1, 3);
   });
 });
