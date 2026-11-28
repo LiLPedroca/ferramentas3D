@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as opentype from "opentype.js";
+import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { beforeAll, describe, expect, it } from "vitest";
+import { gerar3mfVarios } from "../src/renderer/modelos/exportar.js";
 import { comEscopo, carregarManifold } from "../src/renderer/modelos/manifold.js";
-import { FUNDO, REBAIXO, gerarInicial, solidosDoInicial, validarOpcoesInicial } from "../src/renderer/modelos/inicial.js";
+import { FUNDO, REBAIXO, gerarInicial, objetosDoInicial, solidosDoInicial, validarOpcoesInicial } from "../src/renderer/modelos/inicial.js";
 
 const pastaFontes = join(__dirname, "..", "src", "renderer", "assets", "fontes");
 const fontes = new Map();
@@ -158,5 +160,74 @@ describe("letra (fechada)", () => {
   it("contorno com nome: letra continua fechada", () => {
     const r = gerarInicial(M, fontes, umNome({}, { estilo: "contorno" }));
     expect(conferirFechada(peca(r, "Letra")).ruins).toBe(0);
+  });
+});
+
+describe("montagem, limite e 3MF", () => {
+  const combinacoes = [
+    ["solido", "pendurar"],
+    ["solido", "empe"],
+    ["contorno", "pendurar"],
+    ["contorno", "empe"],
+  ];
+  it.each(combinacoes)("%s + %s: todas as peças são malhas fechadas", (estilo, montagem) => {
+    const r = gerarInicial(M, fontes, umNome({}, { estilo, montagem }));
+    for (const p of r.partes) expect(conferirFechada(p).ruins, p.nome).toBe(0);
+  });
+
+  it("pendurar: a letra tem o furo atrás e não há base", () => {
+    const com = gerarInicial(M, fontes, umNome({}, { montagem: "pendurar" }));
+    const sem = gerarInicial(M, fontes, umNome({}, { montagem: "nenhuma" }));
+    expect(peca(com, "Letra").volume).toBeLessThan(peca(sem, "Letra").volume - 300);
+    expect(peca(com, "Base")).toBeUndefined();
+  });
+
+  it("pendurar em letra aberta em cima (V): furo nas duas pontas", () => {
+    const r = gerarInicial(M, fontes, { ...soLetra, inicial: "V", montagem: "pendurar" });
+    expect(r.furos).toBe(2);
+    expect(r.avisos.join(" ")).not.toMatch(/Sem espaço/);
+  });
+
+  it("em pé: peça Base com rasgo da espessura + 0,2", () => {
+    const r = gerarInicial(M, fontes, umNome({}, { montagem: "empe", espessura: 20 }));
+    const base = peca(r, "Base");
+    const c = caixaDa(base);
+    const comprimento = c.max[0] - c.min[0];
+    expect(c.max[1] - c.min[1]).toBeCloseTo(20 + 16, 1);
+    expect(c.max[2] - c.min[2]).toBeCloseTo(12, 1);
+    expect(base.volume).toBeCloseTo((20 + 16) * comprimento * 12 - 20.2 * comprimento * 8, -1);
+  });
+
+  it("passou de 250 mm: cabe=false e aviso", () => {
+    const r = gerarInicial(M, fontes, umNome({ texto: "Maximiliano", tamanho: 150 }, { altura: 250 }));
+    expect(r.cabe).toBe(false);
+    expect(r.avisos.join(" ")).toMatch(/passou de 250 mm/);
+  });
+
+  it("padrão cabe na mesa", () => {
+    expect(gerarInicial(M, fontes, umNome({})).cabe).toBe(true);
+  });
+
+  it("nome 2 desligado: 2 peças; 3MF com uma placa por peça", () => {
+    const r = gerarInicial(M, fontes, umNome({}, { montagem: "pendurar" }));
+    expect(r.partes).toHaveLength(2);
+    const zip = unzipSync(gerar3mfVarios(objetosDoInicial(r.partes), { titulo: "Inicial" }));
+    const config = strFromU8(zip["Metadata/model_settings.config"]);
+    expect(config.match(/<plate>/g)).toHaveLength(2);
+    expect(config.match(/<model_instance>/g)).toHaveLength(2);
+    expect(zip["Metadata/custom_gcode_per_layer.xml"]).toBeUndefined();
+  });
+
+  it("3MF: nome sai de cabeça para baixo e tudo começa em z = 0", () => {
+    const r = gerarInicial(M, fontes, umNome({}));
+    const objetos = objetosDoInicial(r.partes);
+    for (const o of objetos) {
+      const g = o.partes[0].geometria;
+      g.computeBoundingBox();
+      expect(g.boundingBox.min.z).toBeCloseTo(0, 3);
+      expect(g.boundingBox.max.x).toBeLessThanOrEqual(250);
+    }
+    // nome de cabeça para baixo: a área maior (a face de cima do nome) fica na mesa
+    expect(objetos[1].partes[0].geometria.boundingBox.max.z).toBeCloseTo(6, 3);
   });
 });

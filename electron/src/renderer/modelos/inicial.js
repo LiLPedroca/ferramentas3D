@@ -2,6 +2,7 @@
 // Cada peça sai numa placa própria do 3MF, na sua cor (não precisa de AMS).
 import { secaoDoTexto } from "./chaveiro.js";
 import { HEX } from "./cores-prontas.js";
+import { geometriaDaMalha, posicionarNaOrigem } from "./geometria.js";
 import { comEscopo, malhaDoSolido, unirIlhas } from "./manifold.js";
 
 export const REBAIXO = 2; // mm que o nome entra na letra
@@ -122,8 +123,27 @@ export function solidosDoInicial(M, guardar, fontes, o) {
     letra = extrudar(guardar, secLetra, 0, o.espessura);
   }
 
-  // nomes: chapa plana apoiada 2 mm abaixo da face da letra; no Contorno, desce até o fundo dentro da letra
   const avisos = [];
+
+  // furo de fechadura atrás da letra (um no meio ou dois nas pontas, em letras abertas em cima)
+  let furos = 0;
+  let calcos = null; // no Contorno, reforço atrás do furo (o nome desvia dele)
+  if (o.montagem === "pendurar") {
+    const pontos = pontosDosFuros(M, guardar, secLetra, o.altura);
+    if (!pontos.length) {
+      avisos.push("Sem espaço para o furo: use a base.");
+    } else {
+      furos = pontos.length;
+      const pegadas = pontos.map((p) => pegadaDoFuro(M, guardar, p));
+      if (contorno) {
+        calcos = guardar(M.CrossSection.union(pegadas));
+        letra = guardar(letra.add(extrudar(guardar, calcos, 0, FURO.fundo + 1.5)));
+      }
+      for (const p of pontos) letra = guardar(letra.subtract(solidoDoFuro(M, guardar, p)));
+    }
+  }
+
+  // nomes: chapa plana apoiada 2 mm abaixo da face da letra; no Contorno, desce até o fundo dentro da letra
   const nomes = [];
   const secNomes = [];
   const apoio = o.espessura - REBAIXO;
@@ -136,13 +156,91 @@ export function solidosDoInicial(M, guardar, fontes, o) {
     letra = guardar(letra.subtract(extrudar(guardar, guardar(encosta.offset(FOLGA / 2, "Round", 2, 32)), apoio, o.espessura + 1)));
     let solido = extrudar(guardar, sec, apoio, apoio + n.espessura);
     if (contorno) {
-      const dentro = guardar(guardar(sec.intersect(miolo)).offset(-FOLGA / 2, "Round", 2, 32));
+      let livre = miolo;
+      if (calcos) livre = guardar(miolo.subtract(calcos));
+      const dentro = guardar(guardar(sec.intersect(livre)).offset(-FOLGA / 2, "Round", 2, 32));
       if (dentro.area() > 1) solido = guardar(solido.add(extrudar(guardar, dentro, FUNDO, apoio + 0.01)));
     }
     nomes[i] = solido;
     secNomes[i] = sec;
   });
-  return { secLetra, letra, nomes, secNomes, base: null, avisos };
+  const lb = secLetra.bounds();
+  const base = o.montagem === "empe" ? solidoDaBase(M, guardar, o.espessura, (lb.max[0] - lb.min[0]) * 0.6) : null;
+  return { secLetra, letra, nomes, secNomes, base, furos, avisos };
+}
+
+// ---------- Furo de fechadura ----------
+// cabeça Ø 9 (entra o parafuso), rasgo de 4,5 mm subindo 10 mm, câmara Ø 9 atrás do rasgo
+export const FURO = { raio: 4.5, rasgo: 4.5, subida: 10, fundo: 5, boca: 2.5, margem: 1.5 };
+
+// área ocupada pelo furo (com margem de parede), cabeça em p
+function pegadaDoFuro(M, guardar, [x, y]) {
+  const C = M.CrossSection;
+  const r = FURO.raio + FURO.margem;
+  const a = guardar(guardar(C.circle(r, 48)).translate([x, y]));
+  const b = guardar(guardar(C.circle(r, 48)).translate([x, y + FURO.subida]));
+  return guardar(C.hull([a, b]));
+}
+
+function solidoDoFuro(M, guardar, [x, y]) {
+  const C = M.CrossSection;
+  const cabeca = guardar(guardar(C.circle(FURO.raio, 48)).translate([x, y]));
+  const topo = guardar(guardar(C.circle(FURO.raio, 48)).translate([x, y + FURO.subida]));
+  const camara = guardar(C.hull([cabeca, topo]));
+  const rasgo = guardar(
+    C.hull([guardar(guardar(C.circle(FURO.rasgo / 2, 32)).translate([x, y])), guardar(guardar(C.circle(FURO.rasgo / 2, 32)).translate([x, y + FURO.subida]))]),
+  );
+  return guardar(
+    extrudar(guardar, cabeca, -1, FURO.fundo)
+      .add(extrudar(guardar, rasgo, -1, FURO.boca + 0.01))
+      .add(extrudar(guardar, camara, FURO.boca, FURO.fundo)),
+  );
+}
+
+// Onde cabe o furo: no meio, o mais alto possível a partir de 15% da altura; senão, dois furos
+// simétricos (letras abertas em cima, como V e U).
+function pontosDosFuros(M, guardar, secLetra, altura) {
+  const b = secLetra.bounds();
+  const cx = (b.min[0] + b.max[0]) / 2;
+  const cabe = (p) => guardar(pegadaDoFuro(M, guardar, p).subtract(secLetra)).area() < 0.01;
+  const topo = b.max[1] - FURO.subida - FURO.raio - FURO.margem;
+  const linhas = [];
+  for (let y = b.max[1] - altura * 0.15 - FURO.subida; y >= b.max[1] - altura * 0.5; y -= 2) linhas.push(y);
+  for (let y = Math.min(topo, b.max[1] - altura * 0.15 - FURO.subida + 2); y > b.max[1] - altura * 0.15 - FURO.subida; y -= 2) linhas.unshift(y);
+  for (const y of linhas) if (cabe([cx, y])) return [[cx, y]];
+  const meia = (b.max[0] - b.min[0]) / 2;
+  for (const y of linhas) {
+    for (let d = 10; d < meia; d += 2) if (cabe([cx - d, y]) && cabe([cx + d, y])) return [[cx - d, y], [cx + d, y]];
+  }
+  return [];
+}
+
+// ---------- Base para ficar em pé ----------
+// bloco de 12 mm com um rasgo de 8 mm de fundo na espessura da letra + folga
+export function solidoDaBase(M, guardar, espessura, comprimento) {
+  const C = M.CrossSection;
+  const L = Math.max(40, comprimento);
+  const fundo = espessura + 16;
+  const bloco = extrudar(guardar, guardar(C.square([L, fundo])), 0, 12);
+  const rasgo = extrudar(guardar, guardar(guardar(C.square([L + 2, espessura + FOLGA])).translate([-1, 8 - FOLGA / 2])), 4, 13);
+  return guardar(bloco.subtract(rasgo));
+}
+
+// Peças → objetos do gerar3mfVarios: uma placa por peça, no meio da mesa. O nome vai de cabeça
+// para baixo (a face de cima, lisa, fica na mesa).
+export function objetosDoInicial(partes, mesa = [260, 260]) {
+  const cores = [...new Set(partes.map((p) => p.cor))];
+  return partes.map((p, i) => {
+    const geometria = geometriaDaMalha(p);
+    if (p.nome.startsWith("Nome")) geometria.rotateX(Math.PI);
+    const t = posicionarNaOrigem([geometria]);
+    return {
+      nome: p.nome,
+      partes: [{ nome: p.nome, cor: p.cor, geometria, slot: cores.indexOf(p.cor) + 1 }],
+      placa: i,
+      posicao: [Math.max(0, (mesa[0] - t.x) / 2), Math.max(0, (mesa[1] - t.y) / 2)],
+    };
+  });
 }
 
 // Seção do nome: altura do texto = tamanho, centro em (x, y), letras soltas ligadas por pontes.
@@ -160,7 +258,13 @@ export function gerarInicial(M, fontes, entrada) {
     s.nomes.forEach((solido, i) => {
       if (solido) partes.push({ nome: `Nome ${i + 1}`, cor: o.nomes[i].cor, ...malhaDoSolido(solido, `nome ${i + 1}`) });
     });
-    const b = s.letra.boundingBox();
-    return { partes, caixa: { min: b.min, max: b.max }, cabe: true, avisos: s.avisos, opcoes: o };
+    if (s.base) partes.push({ nome: "Base", cor: o.corLetra, ...malhaDoSolido(s.base, "base") });
+    const caixas = [s.letra, ...s.nomes.filter(Boolean)].map((x) => x.boundingBox());
+    const min = [0, 1, 2].map((k) => Math.min(...caixas.map((c) => c.min[k])));
+    const max = [0, 1, 2].map((k) => Math.max(...caixas.map((c) => c.max[k])));
+    const avisos = [...s.avisos];
+    const cabe = max[0] - min[0] <= MAXIMO && max[1] - min[1] <= MAXIMO;
+    if (!cabe) avisos.push(`A placa passou de ${MAXIMO} mm e não cabe na Kobra X. Diminua a letra ou o nome.`);
+    return { partes, caixa: { min, max }, cabe, furos: s.furos, avisos, opcoes: o };
   });
 }
