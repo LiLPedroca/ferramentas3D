@@ -31,15 +31,40 @@ export function medirTubo(partes) {
   partes.forEach((p, k) => {
     const a = p.geometria.attributes.position.array;
     const g = raioDe[grupoDe(p, k)];
-    for (let i = 0; i < a.length; i += 3) {
-      const b = Math.min(n - 1, Math.max(0, Math.floor(a[i + 2])));
-      const dx = a[i] - cx;
-      const dy = a[i + 1] - cy;
+    const anotar = (x, y, z) => {
+      const b = Math.min(n - 1, Math.max(0, Math.floor(z)));
+      const dx = x - cx;
+      const dy = y - cy;
       const r = Math.hypot(dx, dy);
       if (r > g[b]) g[b] = r;
       if (r > raio[b]) raio[b] = r;
       const c = b * ANGULOS + fatiaDoAngulo(Math.atan2(dx, -dy));
       if (r > mapa[c]) mapa[c] = r;
+    };
+    for (let i = 0; i < a.length; i += 3) anotar(a[i], a[i + 1], a[i + 2]);
+    // Triângulos altos (copo liso: a parede vai de uma ponta à outra sem vértices no meio): marca também
+    // onde as arestas cruzam o meio de cada faixa de 1 mm, senão as faixas do meio ficavam sem raio.
+    const indice = p.geometria.index?.array;
+    const total = indice ? indice.length : a.length / 3;
+    const vert = (j) => (indice ? indice[j] : j) * 3;
+    for (let t = 0; t + 2 < total; t += 3) {
+      const v = [vert(t), vert(t + 1), vert(t + 2)];
+      const zs = v.map((q) => a[q + 2]);
+      const z0 = Math.min(...zs);
+      const z1 = Math.max(...zs);
+      if (z1 - z0 < 1) continue;
+      for (let zc = Math.floor(z0) + 0.5; zc < z1; zc += 1) {
+        if (zc <= z0) continue;
+        for (let e = 0; e < 3; e++) {
+          const p0 = v[e];
+          const p1 = v[(e + 1) % 3];
+          const za = a[p0 + 2];
+          const zb = a[p1 + 2];
+          if ((za - zc) * (zb - zc) > 0 || za === zb) continue;
+          const f = (zc - za) / (zb - za);
+          anotar(a[p0] + f * (a[p1] - a[p0]), a[p0 + 1] + f * (a[p1 + 1] - a[p0 + 1]), zc);
+        }
+      }
     }
   });
   // faixa do tubo: a parte principal está na superfície de fora (até 1,5 mm do maior raio) e as outras não

@@ -1141,3 +1141,11 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
   - prévia 2D | 3D na janela.
 - **Conferido:** testes (dois PCs com a mesma conta; altura por letra na malha); captura da janela em 2D e 3D.
 - **Não conferido:** sincronizar entre dois PCs de verdade; imprimir o nome com letras em alturas diferentes.
+
+## Trabalho do Claude Code (28/11/2026) — v0.81.1 publicada (leva 0.80.0 e 0.81.0)
+
+- **Nome/logo no tubo do Copo 4 sumia e o copo parava de girar.**
+  - Causa: o Copo 4 é liso. A parede do corpo só tem vértices em 22 e 130 mm, e `medirTubo` só olhava vértices, então não achava o tubo (`z0=1`, `z1=0`). A peça ia para dentro da base.
+  - Agora `medirTubo` também marca onde as arestas dos triângulos cruzam o meio de cada faixa de 1 mm. Copo 4: tubo de 24 a 129 mm; Copos 1 a 3 continuam iguais.
+  - `extraNoPonto` (prévia 3D) só pega a peça se ela for a primeira coisa sob o mouse. Antes pegava a peça atrás do copo, ou escondida nele, e travava o giro.
+- Publicada no GitHub a pedido do Pedro. Notas: correção de bugs, correção na sincronização de dados e muitas novidades na área de copos (sem dizer quais). NOVIDADES no programa: só "Correções de bugs".

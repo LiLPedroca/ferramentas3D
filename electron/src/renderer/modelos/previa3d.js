@@ -241,7 +241,9 @@ export function criarPrevia(container, opcoes = {}) {
       const r = renderizador.domElement.getBoundingClientRect();
       if (!r.width || !extras.length) return null;
       raio.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), camera);
-      return raio.intersectObjects(extras, false)[0]?.object.userData.id ?? null;
+      // só vale a peça que está à vista: atrás do copo (ou dentro dele) o clique é do copo e gira a vista
+      const acerto = raio.intersectObjects([...malhas, ...extras], false)[0];
+      return acerto && extras.includes(acerto.object) ? (acerto.object.userData.id ?? null) : null;
     },
     // realça as peças a mais de um id (as outras ficam normais)
     realcarExtra(id) {

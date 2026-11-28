@@ -614,6 +614,16 @@ export const NOVIDADES = [
     itens: ["Correções de bugs"],
     botao: "Abrir os copos",
   },
+  {
+    id: "correcoes-0-81-1",
+    versao: "0.81.1",
+    tela: "caneca",
+    icone: "caneca",
+    titulo: "Correções de bugs",
+    texto: "Corrigimos alguns erros e o programa está mais estável.",
+    itens: ["Correções de bugs"],
+    botao: "Abrir os copos",
+  },
 ];
 
 // "0.41.0" < "0.42.0"

@@ -31,6 +31,30 @@ describe("Logo no copo", () => {
     expect(t.centro[0]).toBeCloseTo(0, 3);
   });
 
+  it("copo liso (parede de triângulos altos, sem vértices no meio): acha o tubo", () => {
+    // cilindro de 24 lados: corpo de 22 a 130 (raio 40), base de 0 a 22 e borda de 130 a 145 (raio 43)
+    const parede = (r, z0, z1) => {
+      const pos = [];
+      for (let k = 0; k < 24; k++) {
+        const a = (k * Math.PI) / 12;
+        const b = ((k + 1) * Math.PI) / 12;
+        const p = (t, z) => [r * Math.cos(t), r * Math.sin(t), z];
+        pos.push(...p(a, z0), ...p(b, z0), ...p(b, z1), ...p(a, z0), ...p(b, z1), ...p(a, z1));
+      }
+      const g = new BufferGeometry();
+      g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+      return g;
+    };
+    const bordas = new BufferGeometry();
+    bordas.setAttribute("position", new Float32BufferAttribute([...parede(43, 0, 22).attributes.position.array, ...parede(43, 130, 145).attributes.position.array], 3));
+    const t = medirTubo([{ geometria: parede(40, 22, 130) }, { geometria: bordas }]);
+    expect(t.z0).toBeGreaterThanOrEqual(22);
+    expect(t.z0).toBeLessThanOrEqual(25);
+    expect(t.z1).toBeGreaterThanOrEqual(127);
+    expect(t.z1).toBeLessThanOrEqual(130);
+    expect(raioEm(t, 70)).toBeGreaterThan(38);
+  });
+
   it("a logo nunca sai do tubo: a altura do centro é limitada", () => {
     const t = { z0: 30, z1: 120 };
     expect(limitarAltura(200, 40, t)).toBe(100);
