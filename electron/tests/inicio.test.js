@@ -79,8 +79,13 @@ describe("catálogo real", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const f of FERRAMENTAS) {
       expect(f.disponivel).toBe(true);
-      expect(["calculadora", "laser", "visualizador", "produtos", "clientes", "orcamentos", "metadados", "backup", "detector", "svg", "stl", "chaveiro", "logo", "caneca", "projetos", "encaixes", "impressoes", "filamentos"]).toContain(f.tela);
+      expect(["calculadora", "laser", "visualizador", "produtos", "clientes", "orcamentos", "metadados", "backup", "detector", "svg", "stl", "chaveiro", "inicial", "logo", "caneca", "projetos", "encaixes", "impressoes", "filamentos"]).toContain(f.tela);
     }
+  });
+
+  it("tem a Inicial decorativa com nome nos modelos personalizados", () => {
+    const f = FERRAMENTAS.find((x) => x.id === "inicial");
+    expect(f).toMatchObject({ grupo: "modelos", tela: "inicial", titulo: "Inicial decorativa com nome" });
   });
 
   it("conta as ferramentas", () => {

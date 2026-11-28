@@ -59,4 +59,8 @@ describe("Meus modelos", () => {
     expect(resumo.projetos).toBe(1);
     expect(descartados).toBe(1);
   });
+  it("aceita a Inicial decorativa com nome", () => {
+    const p = montarProjeto({ tipo: "inicial", nome: "Placa Pedro", opcoes: { inicial: "P" }, miniatura: PNG }, { id: ID });
+    expect(p.tipo).toBe("inicial");
+  });
 });

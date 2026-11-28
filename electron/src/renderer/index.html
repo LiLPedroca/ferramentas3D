@@ -1781,6 +1781,161 @@
       </div>
     </main>
 
+    <!-- Tela: Inicial decorativa com nome -->
+    <main class="tela oculta pagina" id="tela-inicial">
+      <div class="pagina-conteudo largo">
+        <div class="modelo-trabalho">
+          <aside class="painel modelo-opcoes ch-painel">
+            <nav class="ch-abas" aria-label="Partes da placa">
+              <button type="button" data-alvo="in-sec-letra">Letra</button>
+              <button type="button" data-alvo="in-sec-nome-1">Nome</button>
+              <button type="button" data-alvo="in-sec-nome-2">Nome 2</button>
+              <button type="button" data-alvo="in-sec-montagem">Montagem</button>
+            </nav>
+            <div class="ch-rolagem">
+              <section id="in-sec-letra">
+                <h2 class="ch-titulo">Letra</h2>
+                <div class="linha">
+                  <label class="campo">
+                    <span>Inicial</span>
+                    <div class="entrada"><input id="in-inicial" maxlength="2" autocomplete="off" /></div>
+                  </label>
+                  <div class="campo">
+                    <span>Fonte</span>
+                    <button type="button" class="ch-fonte" id="in-fonte-letra"></button>
+                  </div>
+                </div>
+                <div class="ch-estilos" role="group" aria-label="Estilo da letra">
+                  <button type="button" data-in-estilo="solido">Sólido</button>
+                  <button type="button" data-in-estilo="contorno">Contorno</button>
+                </div>
+                <div class="linha">
+                  <label class="campo">
+                    <span>Altura</span>
+                    <div class="entrada"><input id="in-altura" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Espessura</span>
+                    <div class="entrada"><input id="in-espessura" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                </div>
+                <label class="campo" id="campo-in-borda">
+                  <span>Borda</span>
+                  <div class="entrada"><input id="in-borda" inputmode="decimal" /><em>mm</em></div>
+                </label>
+                <span class="ch-rotulo">Cor</span>
+                <div class="ch-paleta" id="in-paleta-letra"></div>
+              </section>
+
+              <section id="in-sec-nome-1">
+                <h2 class="ch-titulo">Nome</h2>
+                <label class="campo">
+                  <span>Texto</span>
+                  <div class="entrada"><input id="in-texto-1" maxlength="30" autocomplete="off" /></div>
+                </label>
+                <div class="campo">
+                  <span>Fonte</span>
+                  <button type="button" class="ch-fonte" id="in-fonte-1"></button>
+                </div>
+                <div class="linha">
+                  <label class="campo">
+                    <span>Tamanho</span>
+                    <div class="entrada"><input id="in-tamanho-1" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Espessura</span>
+                    <div class="entrada"><input id="in-esp-1" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                </div>
+                <div class="linha">
+                  <label class="campo">
+                    <span>Posição X</span>
+                    <div class="entrada"><input id="in-x-1" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Posição Y</span>
+                    <div class="entrada"><input id="in-y-1" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                </div>
+                <span class="ch-rotulo">Cor</span>
+                <div class="ch-paleta" id="in-paleta-1"></div>
+              </section>
+
+              <section id="in-sec-nome-2">
+                <h2 class="ch-titulo">Nome 2</h2>
+                <label class="chave-linha"><input type="checkbox" class="chave" role="switch" id="in-ligado-2" /> Usar um segundo nome</label>
+                <div id="in-campos-2" hidden>
+                  <label class="campo">
+                    <span>Texto</span>
+                    <div class="entrada"><input id="in-texto-2" maxlength="30" autocomplete="off" /></div>
+                  </label>
+                  <div class="campo">
+                    <span>Fonte</span>
+                    <button type="button" class="ch-fonte" id="in-fonte-2"></button>
+                  </div>
+                  <div class="linha">
+                    <label class="campo">
+                      <span>Tamanho</span>
+                      <div class="entrada"><input id="in-tamanho-2" inputmode="decimal" /><em>mm</em></div>
+                    </label>
+                    <label class="campo">
+                      <span>Espessura</span>
+                      <div class="entrada"><input id="in-esp-2" inputmode="decimal" /><em>mm</em></div>
+                    </label>
+                  </div>
+                  <div class="linha">
+                    <label class="campo">
+                      <span>Posição X</span>
+                      <div class="entrada"><input id="in-x-2" inputmode="decimal" /><em>mm</em></div>
+                    </label>
+                    <label class="campo">
+                      <span>Posição Y</span>
+                      <div class="entrada"><input id="in-y-2" inputmode="decimal" /><em>mm</em></div>
+                    </label>
+                  </div>
+                  <span class="ch-rotulo">Cor</span>
+                  <div class="ch-paleta" id="in-paleta-2"></div>
+                </div>
+              </section>
+
+              <section id="in-sec-montagem">
+                <h2 class="ch-titulo">Montagem</h2>
+                <div class="ch-estilos" role="group" aria-label="Montagem">
+                  <button type="button" data-in-montagem="pendurar">Pendurar</button>
+                  <button type="button" data-in-montagem="empe">Em pé</button>
+                </div>
+                <p class="ajuda" id="in-montagem-ajuda"></p>
+              </section>
+            </div>
+          </aside>
+          <section class="painel modelo-previa">
+            <div class="palco-modelo">
+              <div class="ch-3d" id="in-3d"></div>
+            </div>
+            <div class="ch-barra">
+              <span class="cliente-sub" id="in-medidas"></span>
+              <div class="ch-grupo">
+                <button type="button" class="ch-mini" id="in-zoom-menos" aria-label="Diminuir zoom">−</button>
+                <button type="button" class="ch-mini" id="in-ajustar">Ajustar à tela</button>
+                <button type="button" class="ch-mini" id="in-zoom-mais" aria-label="Aumentar zoom">+</button>
+              </div>
+            </div>
+            <p class="ch-status" id="in-status" role="status"></p>
+            <div class="modelo-rodape">
+              <span class="cliente-sub">Cada peça sai numa placa: imprima uma de cada vez, sem AMS.</span>
+              <div class="acoes-form">
+                <button class="botao-secundario" id="in-salvar-modelo" type="button" disabled>Salvar modelo</button>
+                <button class="botao-secundario" id="in-custo" type="button" disabled>Calcular custo</button>
+                <button class="botao-secundario" id="in-stl" type="button" disabled>Salvar STL</button>
+                <button class="botao-secundario" id="in-3mf" type="button" disabled>Salvar 3MF</button>
+                <button class="botao-primario" id="in-fatiador" type="button" disabled>Abrir no fatiador</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
     <!-- Diálogo: salvar-modelo -->
 
     <dialog class="dialogo dialogo-pequeno" id="dialogo-salvar-modelo" aria-labelledby="titulo-salvar-modelo">

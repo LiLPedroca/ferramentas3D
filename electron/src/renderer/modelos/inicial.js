@@ -265,6 +265,11 @@ export function gerarInicial(M, fontes, entrada) {
     const avisos = [...s.avisos];
     const cabe = max[0] - min[0] <= MAXIMO && max[1] - min[1] <= MAXIMO;
     if (!cabe) avisos.push(`A placa passou de ${MAXIMO} mm e não cabe na Kobra X. Diminua a letra ou o nome.`);
-    return { partes, caixa: { min, max }, cabe, furos: s.furos, avisos, opcoes: o };
+    // desenho visto de frente (miniatura de Meus modelos): letra e nomes, cada um na sua cor
+    const camadas = [{ lacos: s.secLetra.toPolygons(), cor: o.corLetra }];
+    s.secNomes.forEach((sec, i) => {
+      if (sec) camadas.push({ lacos: sec.toPolygons(), cor: o.nomes[i].cor });
+    });
+    return { partes, malhas: partes, camadas, caixa: { min, max }, cabe, furos: s.furos, avisos, opcoes: o };
   });
 }

@@ -91,6 +91,15 @@ export const FERRAMENTAS = [
     tela: "chaveiro",
   },
   {
+    id: "inicial",
+    grupo: "modelos",
+    titulo: "Inicial decorativa com nome",
+    descricao: "Letra grande com o nome encaixado, em peças sem AMS.",
+    categoria: "Modelos personalizados",
+    disponivel: true,
+    tela: "inicial",
+  },
+  {
     id: "logo",
     grupo: "modelos",
     titulo: "2D para 3D",

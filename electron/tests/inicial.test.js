@@ -231,3 +231,13 @@ describe("montagem, limite e 3MF", () => {
     expect(objetos[1].partes[0].geometria.boundingBox.max.z).toBeCloseTo(6, 3);
   });
 });
+
+describe("miniatura", () => {
+  it("camadas: letra e cada nome, com as cores", () => {
+    const r = gerarInicial(M, fontes, { inicial: "P", corLetra: "#2463d8", nomes: [{ texto: "Pedro", cor: "#f4f4f4" }, { texto: "Ana", ligado: true }] });
+    expect(r.camadas).toHaveLength(3);
+    expect(r.camadas[0].cor).toBe("#2463d8");
+    expect(r.camadas[1].cor).toBe("#f4f4f4");
+    expect(r.camadas[0].lacos.length).toBeGreaterThan(0);
+  });
+});

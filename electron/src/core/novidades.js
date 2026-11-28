@@ -624,6 +624,16 @@ export const NOVIDADES = [
     itens: ["Correções de bugs"],
     botao: "Abrir os copos",
   },
+  {
+    id: "inicial-nova",
+    versao: "0.82.0",
+    tela: "inicial",
+    icone: "inicial",
+    titulo: "Nova: Inicial decorativa com nome",
+    texto: "Uma letra grande com o nome encaixado por cima, para pendurar na parede ou deixar em pé.",
+    itens: ["Letra sólida ou só com a borda", "Um ou dois nomes, cada um na sua cor", "Cada peça sai numa placa: não precisa de AMS"],
+    botao: "Criar uma inicial",
+  },
 ];
 
 // "0.41.0" < "0.42.0"

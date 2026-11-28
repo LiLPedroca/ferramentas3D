@@ -23,6 +23,7 @@ const TELAS = {
   detector: { elemento: "tela-detector" },
   stl: { elemento: "tela-stl" },
   chaveiro: { elemento: "tela-chaveiro" },
+  inicial: { elemento: "tela-inicial" },
   logo: { elemento: "tela-logo" },
   caneca: { elemento: "tela-caneca" },
   "caneca-legado": { elemento: "tela-caneca-legado", titulo: "Modelo anterior", pai: "projetos" },

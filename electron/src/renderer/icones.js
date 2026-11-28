@@ -25,6 +25,7 @@ const P = {
   logo: '<circle cx="12" cy="13" r="7.5"/><circle cx="12" cy="4.5" r="1.6"/><path d="M9 14.5 11 11l2 3 1.2-1.6L16 15H8"/>',
   caneca: '<path d="M5 5h11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5Z"/><path d="M16 8h2.5A1.5 1.5 0 0 1 20 9.5v5a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M5 9h11M5 15h11"/>',
   palavras: '<path d="M4 6h16M8 6v13M16 10v9M13 10h6M6 19h4"/>',
+  inicial: '<path d="M7 20V4h6a4 4 0 0 1 0 8H7"/><path d="M4 17c3 1 5-2 7-1s3 2 5 1 3-2 4-1"/>',
   chaveiro: '<circle cx="6.5" cy="12" r="2.2"/><path d="M4 8.5h13a3.5 3.5 0 0 1 0 7H4a3.5 3.5 0 0 1 0-7Z"/><path d="M11 12h5"/>',
   stl: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><circle cx="12" cy="12" r="3.2"/><path d="m14.4 14.4 2.6 2.6"/>',
   detector: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/><path d="M10.5 7.5v2M10.5 11.5v2M7.5 10.5h2M11.5 10.5h2"/>',
