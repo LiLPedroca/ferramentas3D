@@ -1149,3 +1149,17 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
   - Agora `medirTubo` também marca onde as arestas dos triângulos cruzam o meio de cada faixa de 1 mm. Copo 4: tubo de 24 a 129 mm; Copos 1 a 3 continuam iguais.
   - `extraNoPonto` (prévia 3D) só pega a peça se ela for a primeira coisa sob o mouse. Antes pegava a peça atrás do copo, ou escondida nele, e travava o giro.
 - Publicada no GitHub a pedido do Pedro. Notas: correção de bugs, correção na sincronização de dados e muitas novidades na área de copos (sem dizer quais). NOVIDADES no programa: só "Correções de bugs".
+
+## Trabalho do Claude Code (28/11/2026) — v0.82.0 local: Inicial decorativa com nome
+
+- **Ferramenta nova** em Modelos personalizados (tela `inicial`): letra grande com 1 ou 2 nomes encaixados por cima.
+  - Desenho e plano: `docs/superpowers/specs/2026-11-28-inicial-decorativa-design.md` e `docs/superpowers/plans/2026-11-28-inicial-decorativa.md`.
+  - Geometria em `modelos/inicial.js`; tela em `inicial-tela.js`; tipo `inicial` em Meus modelos; entrada `inicial-nova` em NOVIDADES.
+  - Estilos Sólido e Contorno (borda + fundo fino de 4 mm). O nome entra 2 mm num rebaixo da letra, com folga de 0,2 mm; no Contorno ele desce até o fundo.
+  - Montagem: Pendurar (furo de fechadura atrás; dois furos em letras abertas em cima, como V e U; no Contorno, com um calço atrás) ou Em pé (base com rasgo).
+  - 3MF com uma placa por peça (sem AMS e sem pausas). O nome vai de cabeça para baixo na placa. Acima de 250 mm não exporta.
+  - Peso: conta casca de 0,75 mm + 13% de miolo, calibrado no Anycubic Slicer Next (±5%). Vale para a linha de medidas, o Calcular custo e o aviso de falta de filamento (`gramasDaParte` em `estimativa.js`).
+- **Conferido:** 665 testes; captura (Sólido escuro; Contorno + Em pé + Nome 2 claro); fatiado pela linha de comando: um `plate_N.gcode` por peça, sem M600.
+- **Não conferido:** impressão real, folga do encaixe, segurar na parede, ficar em pé na base.
+- **Pendências pequenas:** sem espaço para o furo só avisa; base com 60% da largura (pernas de H/A/M ficam fora); STL único pode passar de 260 mm; mensagem de erro do chaveiro ao ligar letras soltas de um nome; acento digitado em 2 códigos é recusado.
+- Instalador `release/ProgramaFerramentas3D-Setup-0.82.0.exe` gerado **só no PC do Pedro**; sem release no GitHub.
