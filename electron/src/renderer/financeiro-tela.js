@@ -12,7 +12,7 @@ import { abrirRecibos } from "./recibos-ui.js";
 import { centavosDeTexto } from "../core/produto.cjs";
 import modeloEstoque from "../core/estoque-produtos.cjs";
 
-const { ROTULOS_FORMA, ROTULOS_PRODUCAO, ROTULOS_SITUACAO, diaLocal, lucroVenda, orcamentosSemVenda, periodoDe, recebido, restante, resumoFinanceiro, situacaoVenda } = fin;
+const { ROTULOS_FORMA, ROTULOS_PRODUCAO, ROTULOS_SITUACAO, diaLocal, lucroVenda, orcamentosSemVenda, periodoDe, recebido, restante, resumoFinanceiro, situacaoVenda, vendasValidas } = fin;
 const { calcularTotais, valorSinal, centavosParaTexto } = modeloOrcamento;
 
 const $ = (id) => document.getElementById(id);
@@ -51,14 +51,16 @@ const naoTeste = (v) => v.teste !== true;
 
 // ---------- Dados ----------
 async function carregar() {
+  await window.dados.orcamentos.vencer();
   const [rf, ro] = await Promise.all([window.dados.financeiro.listar(), window.dados.orcamentos.listar()]);
   if (!rf.ok) {
     $("erro-financeiro").textContent = rf.erro;
     return false;
   }
   $("erro-financeiro").textContent = "";
-  ({ vendas, despesas } = rf.dados);
   orcamentos = ro.ok ? ro.dados : [];
+  despesas = rf.dados.despesas;
+  vendas = vendasValidas(rf.dados.vendas, orcamentos);
   abertas = abertas.filter((id) => vendas.some((v) => v.id === id));
   if (abaAtual !== "geral" && !abertas.includes(abaAtual)) abaAtual = "geral";
   return true;

@@ -1,7 +1,7 @@
 // Serviço de orçamentos: cadastro (com o cliente resolvido pelo processo principal) e PDF.
 "use strict";
 
-const { LIMITES, SITUACOES, montarOrcamento, validarOrcamento } = require("../core/orcamento.cjs");
+const { LIMITES, SITUACOES, cancelarOrcamento, montarOrcamento, reativarOrcamento, validarOrcamento, venceu } = require("../core/orcamento.cjs");
 const { documentoDeTexto, emailDeTexto, telefoneDeTexto } = require("../core/cliente.cjs");
 const { ErroValidacao } = require("../core/validacao.cjs");
 const { criarServicoColecao } = require("./servico-colecao.cjs");
@@ -65,6 +65,36 @@ function criarServicoOrcamentos(pasta, { clientes, configuracoes }) {
       if (!o) throw new ErroValidacao("Este orçamento não existe mais.");
       const novo = validarOrcamento({ ...o, situacao, atualizadoEm: new Date().toISOString() });
       return { itens: itens.map((x) => (x.id === id ? novo : x)), resultado: novo };
+    });
+  };
+  // Cancelar pelo botão: bloqueado se já tem pagamento recebido (idsComPagamento vem das vendas).
+  const trocar = (id, mudar) =>
+    servico.colecao.alterar(async (itens) => {
+      const o = itens.find((x) => x.id === id);
+      if (!o) throw new ErroValidacao("Este orçamento não existe mais.");
+      const novo = mudar(o);
+      return { itens: itens.map((x) => (x.id === id ? novo : x)), resultado: novo };
+    });
+  servico.cancelar = async (id, idsComPagamento) => {
+    if (idsComPagamento.has(id)) throw new ErroValidacao("Este orçamento já tem pagamento recebido. Não dá para cancelar.");
+    return trocar(id, (o) => cancelarOrcamento(o, "manual"));
+  };
+  servico.reativar = (id) => trocar(id, (o) => reativarOrcamento(o));
+
+  // Validade: cancela os prontos que chegaram ao dia do vencimento sem nenhum pagamento.
+  // Devolve quantos foram cancelados.
+  servico.cancelarVencidos = async (idsComPagamento, agora = new Date()) => {
+    const vencidos = (await servico.listar()).filter((o) => venceu(o, agora) && !idsComPagamento.has(o.id));
+    if (!vencidos.length) return 0;
+    const ids = new Set(vencidos.map((o) => o.id));
+    return servico.colecao.alterar(async (itens) => {
+      let n = 0;
+      const novos = itens.map((x) => {
+        if (!ids.has(x.id) || !venceu(x, agora)) return x;
+        n += 1;
+        return cancelarOrcamento(x, "validade", agora.toISOString());
+      });
+      return { itens: novos, resultado: n };
     });
   };
   return servico;

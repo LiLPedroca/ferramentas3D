@@ -8,6 +8,7 @@ import clientesMod from "../src/main/clientes.cjs";
 import orcamentosMod from "../src/main/orcamentos.cjs";
 import configMod from "../src/main/configuracoes.cjs";
 import finMod from "../src/main/financeiro.cjs";
+import fin from "../src/core/financeiro.cjs";
 
 let pasta;
 beforeEach(async () => {
@@ -89,3 +90,43 @@ describe("serviço financeiro", () => {
     expect(novo.resumo).toMatchObject({ vendas: 1, despesas: 1 });
   });
 });
+
+describe("cancelar orçamento e validade", () => {
+  const idsComPagamento = async (s) => new Set((await s.financeiro.vendas.listar()).filter((v) => v.orcamentoId && v.pagamentos.length).map((v) => v.orcamentoId));
+
+  it("bloqueia cancelar com pagamento; sem pagamento cancela e some do A receber", async () => {
+    const s = servicos();
+    const pago = await s.orcamentos.salvar({ cliente: { nome: "A" }, itens: [item], situacao: "finalizado" });
+    await s.financeiro.sincronizarOrcamento(pago.id, { modo: "parcial", valor: "30", formas: ["pix"] });
+    await expect(s.orcamentos.cancelar(pago.id, await idsComPagamento(s))).rejects.toThrow(/pagamento recebido/);
+
+    const pendente = await s.orcamentos.salvar({ cliente: { nome: "B" }, itens: [item], situacao: "finalizado" });
+    await s.financeiro.sincronizarOrcamento(pendente.id, { modo: "pendente" });
+    const cancelado = await s.orcamentos.cancelar(pendente.id, await idsComPagamento(s));
+    expect(cancelado).toMatchObject({ situacao: "recusado", cancelamento: "manual" });
+    const validas = fin.vendasValidas((await s.financeiro.listar()).vendas, await s.orcamentos.listar());
+    expect(validas.map((v) => v.orcamentoId)).toEqual([pago.id]);
+
+    const reativado = await s.orcamentos.reativar(pendente.id);
+    expect(reativado.situacao).toBe("finalizado");
+  });
+
+  it("no dia do vencimento cancela só quem não tem pagamento", async () => {
+    const s = servicos();
+    const pago = await s.orcamentos.salvar({ cliente: { nome: "A" }, itens: [item], situacao: "finalizado", validadeDias: "3" });
+    await s.financeiro.sincronizarOrcamento(pago.id, { modo: "parcial", valor: "30", formas: ["pix"] });
+    const semPagar = await s.orcamentos.salvar({ cliente: { nome: "B" }, itens: [item], situacao: "finalizado", validadeDias: "3" });
+    const rascunho = await s.orcamentos.salvar({ cliente: { nome: "C" }, itens: [item], situacao: "rascunho", validadeDias: "3" });
+    const ids = await idsComPagamento(s);
+    expect(await s.orcamentos.cancelarVencidos(ids, new Date())).toBe(0);
+    const depois = new Date(Date.now() + 3 * 86_400_000);
+    expect(await s.orcamentos.cancelarVencidos(ids, depois)).toBe(1);
+    const lista = await s.orcamentos.listar();
+    const de = (id) => lista.find((o) => o.id === id);
+    expect(de(semPagar.id)).toMatchObject({ situacao: "recusado", cancelamento: "validade" });
+    expect(de(pago.id).situacao).toBe("finalizado");
+    expect(de(rascunho.id).situacao).toBe("rascunho");
+    expect(await s.orcamentos.cancelarVencidos(ids, depois)).toBe(0);
+  });
+});
+

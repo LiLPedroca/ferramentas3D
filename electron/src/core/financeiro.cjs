@@ -335,6 +335,13 @@ function resumoFinanceiro(todasVendas, despesas, periodo) {
   };
 }
 
+// Vendas que contam no financeiro: some a venda sem pagamento de um orçamento cancelado
+// (os dados continuam gravados; só não entram no "A receber" nem nas listas).
+function vendasValidas(vendas, orcamentos) {
+  const cancelados = new Set(orcamentos.filter((o) => o.situacao === "recusado").map((o) => o.id));
+  return vendas.filter((v) => !(v.orcamentoId && cancelados.has(v.orcamentoId) && v.pagamentos.length === 0));
+}
+
 // Orçamentos que ainda não têm venda e precisam de revisão (fora rascunhos e cancelados).
 function orcamentosSemVenda(orcamentos, vendas) {
   const ligados = new Set(vendas.map((v) => v.orcamentoId).filter(Boolean));
@@ -342,6 +349,7 @@ function orcamentosSemVenda(orcamentos, vendas) {
 }
 
 module.exports = {
+  vendasValidas,
   registrarRecibo,
   FORMAS,
   LIMITES,

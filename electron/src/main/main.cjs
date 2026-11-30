@@ -726,6 +726,13 @@ function registrarDados() {
     }),
   );
   ipcMain.handle("orcamentos:situacao", comTela(comEstoque((_e, id, situacao) => orcamentos.definirSituacao(String(id), situacao))));
+  // Orçamentos com algum pagamento recebido (a venda ligada tem pagamentos).
+  const orcamentosComPagamento = async () => new Set((await financeiro.vendas.listar()).filter((v) => v.orcamentoId && v.pagamentos.length).map((v) => v.orcamentoId));
+  ipcMain.handle("orcamentos:cancelar", comTela(comEstoque(async (_e, id) => orcamentos.cancelar(String(id), await orcamentosComPagamento()))));
+  ipcMain.handle("orcamentos:reativar", comTela(comEstoque((_e, id) => orcamentos.reativar(String(id)))));
+  const vencerOrcamentos = comEstoque(async () => orcamentos.cancelarVencidos(await orcamentosComPagamento()));
+  ipcMain.handle("orcamentos:vencer", comTela(() => vencerOrcamentos()));
+  vencerOrcamentos().catch((erro) => console.error("Validade dos orçamentos:", erro));
 
   ipcMain.handle("filamentos:descontar", (e, id, gramas) =>
     daTela(e) && typeof id === "string" ? responder(filamentos.descontar(id, gramas)) : negado,

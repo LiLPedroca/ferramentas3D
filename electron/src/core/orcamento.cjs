@@ -219,6 +219,10 @@ function validarOrcamento(o) {
   if (o.exibirPdf !== undefined && (!o.exibirPdf || typeof o.exibirPdf !== "object")) throw new ErroValidacao("Opções do PDF inválidas.");
   if (o.nomeArquivo !== undefined) texto(o.nomeArquivo, "Nome do arquivo PDF", 100);
   if (o.teste !== undefined && o.teste !== true) throw new ErroValidacao("Orçamento inválido.");
+  // Cancelamento (0.88): "manual" (botão) ou "validade" (venceu sem pagamento); reativadoEm impede
+  // que um orçamento reativado depois de vencer seja cancelado de novo pela validade.
+  if (o.cancelamento !== undefined && !CANCELAMENTOS.includes(o.cancelamento)) throw new ErroValidacao("Cancelamento inválido.");
+  if (o.reativadoEm !== undefined && !dataValida(o.reativadoEm)) throw new ErroValidacao("Data inválida.");
   if (!dataValida(o.criadoEm) || !dataValida(o.atualizadoEm)) throw new ErroValidacao("Data inválida.");
   return o;
 }
@@ -246,7 +250,9 @@ function montarOrcamento(valores, { id, anterior, existentes = [], agora = new D
     doGrupo.reduce((max, o) => Math.max(max, Number.isInteger(o.numero) ? o.numero : 0), 0) + 1,
     !teste && Number.isInteger(v.proximoNumero) ? v.proximoNumero : 1,
   );
-  const situacao = SITUACOES.includes(v.situacao) ? v.situacao : "rascunho";
+  let situacao = SITUACOES.includes(v.situacao) ? v.situacao : "rascunho";
+  // Editar um orçamento cancelado não o reativa (só o botão Reativar).
+  if (anterior?.situacao === "recusado" && situacao !== "rascunho") situacao = "recusado";
   const mudouGrupo = anterior !== undefined && (anterior.teste === true) !== teste;
   // Número escolhido na tela: precisa ser único entre os do mesmo grupo.
   let numero = anterior && !mudouGrupo ? anterior.numero : proximo;
@@ -281,7 +287,45 @@ function montarOrcamento(valores, { id, anterior, existentes = [], agora = new D
     atualizadoEm: agora,
   };
   if (teste) orcamento.teste = true;
+  if (situacao === "recusado" && anterior?.cancelamento) orcamento.cancelamento = anterior.cancelamento;
+  if (anterior?.reativadoEm) orcamento.reativadoEm = anterior.reativadoEm;
   return validarOrcamento(orcamento);
+}
+
+// ---------- Cancelar, reativar e vencer ----------
+const CANCELAMENTOS = ["manual", "validade"];
+const PRONTOS = ["enviado", "aprovado", "finalizado"];
+
+// Dia local "AAAA-MM-DD" de uma data.
+function diaLocalDe(data) {
+  const d = new Date(data);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Pronto, sem pagamento e chegou o dia da validade (o próprio dia já conta).
+function venceu(o, agora = new Date()) {
+  if (!PRONTOS.includes(o.situacao)) return false;
+  const dia = diaLocalDe(dataValidade(o));
+  if (o.reativadoEm && diaLocalDe(o.reativadoEm) >= dia) return false;
+  return diaLocalDe(agora) >= dia;
+}
+
+function cancelarOrcamento(o, motivo = "manual", agora = new Date().toISOString()) {
+  if (!PRONTOS.includes(o.situacao)) throw new ErroValidacao("Só dá para cancelar um orçamento finalizado.");
+  if (!CANCELAMENTOS.includes(motivo)) throw new ErroValidacao("Cancelamento inválido.");
+  return validarOrcamento({ ...o, situacao: "recusado", cancelamento: motivo, atualizadoEm: agora });
+}
+
+function reativarOrcamento(o, agora = new Date().toISOString()) {
+  if (o.situacao !== "recusado") throw new ErroValidacao("Este orçamento não está cancelado.");
+  const { cancelamento, ...resto } = o;
+  return validarOrcamento({ ...resto, situacao: "finalizado", reativadoEm: agora, atualizadoEm: agora });
+}
+
+// Rótulo da situação na lista: o cancelado pela validade aparece como "Vencido".
+function rotuloSituacao(o) {
+  if (o.situacao === "recusado" && o.cancelamento === "validade") return "Vencido";
+  return ROTULOS_SITUACAO[o.situacao] ?? o.situacao;
 }
 
 // Data de validade = criação + dias (texto ISO).
@@ -292,6 +336,11 @@ function dataValidade(o) {
 }
 
 module.exports = {
+  CANCELAMENTOS,
+  cancelarOrcamento,
+  reativarOrcamento,
+  rotuloSituacao,
+  venceu,
   CAMPOS_PDF,
   ENTREGAS,
   FORMAS,

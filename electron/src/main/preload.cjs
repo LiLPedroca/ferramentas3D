@@ -97,6 +97,9 @@ contextBridge.exposeInMainWorld("dados", {
     reciboGerar: (vendaId, pagamentoId, opcoes) => ipcRenderer.invoke("recibos:gerar", vendaId, pagamentoId, opcoes),
     reciboWhatsapp: (vendaId, pagamentoId, opcoes) => ipcRenderer.invoke("recibos:whatsapp", vendaId, pagamentoId, opcoes),
     situacao: (id, situacao) => ipcRenderer.invoke("orcamentos:situacao", id, situacao),
+    cancelar: (id) => ipcRenderer.invoke("orcamentos:cancelar", id),
+    reativar: (id) => ipcRenderer.invoke("orcamentos:reativar", id),
+    vencer: () => ipcRenderer.invoke("orcamentos:vencer"),
   },
   impressoes: {
     listar: () => ipcRenderer.invoke("impressoes:listar"),

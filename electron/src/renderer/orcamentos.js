@@ -12,7 +12,7 @@ import { confirmar, estado, irPara, mostrarAviso, registrarAoAbrir } from "./she
 import { el } from "./util-tela.js";
 import { abrirRecibos } from "./recibos-ui.js";
 
-const { ROTULOS_SITUACAO, calcularTotais, centavosParaTexto, itensNaVersao, sinalDeFormulario, sinalParaTexto, valorSinal, versoesDo } = modeloOrcamento;
+const { calcularTotais, rotuloSituacao, centavosParaTexto, itensNaVersao, sinalDeFormulario, sinalParaTexto, valorSinal, versoesDo } = modeloOrcamento;
 const { centavosDeTexto } = modeloProduto;
 const { CSS_ORCAMENTO, corpoOrcamento } = modeloPdf;
 const { numeroWhatsapp } = modeloWhatsapp;
@@ -257,6 +257,7 @@ function preencherTudo() {
   $("o-arquivo-nome").value = f.nomeArquivo;
   $("o-arquivo-nome-campo").hidden = f.nomeArquivoModo !== "manual";
   $("o-excluir").hidden = !f.editandoId;
+  mostrarBotaoCancelar();
   // Editando um orçamento já salvo: os botões salvam as alterações e atualizam o mesmo PDF.
   $("o-finalizar").textContent = f.editandoId ? "Salvar alterações" : "Finalizar orçamento";
   $("o-finalizar-pdf").textContent = f.editandoId ? "Salvar e atualizar PDF" : "Finalizar e gerar PDF";
@@ -587,8 +588,8 @@ function atualizarCabecalho() {
 }
 
 // ---------- Histórico ----------
-function chipSituacao(situacao) {
-  return el("span", `chip-situacao ${situacao}`, ROTULOS_SITUACAO[situacao] ?? situacao);
+function chipSituacao(o) {
+  return el("span", `chip-situacao ${o.situacao}`, rotuloSituacao(o));
 }
 
 // ---------- Enviar pelo WhatsApp ----------
@@ -646,7 +647,7 @@ function linhaOrcamento(o) {
     el("span", "orc-cliente", o.cliente?.nome ?? "Sem cliente"),
     el("span", "orc-data", dataCurta(o.criadoEm)),
     el("span", "orc-total", reais(calcularTotais(o).total)),
-    chipSituacao(o.situacao),
+    chipSituacao(o),
   );
   linha.addEventListener("click", () => abrirEditor(o));
   const venda = vendaDoOrcamento.get(o.id);
@@ -684,6 +685,7 @@ export async function listarOrcamentos() {
 }
 
 export async function carregarOrcamentos() {
+  await window.dados.orcamentos.vencer(); // chegou o dia da validade sem pagamento: cancela
   const resposta = await window.dados.orcamentos.listar();
   if (!resposta.ok) {
     $("erro-orcamentos").textContent = resposta.erro;
@@ -809,8 +811,8 @@ async function finalizar({ pdf }) {
         mostrarAviso(r.dados.atualizado ? "PDF atualizado e aberto." : "PDF salvo e aberto.");
       }
     }
-    // Pergunta do pagamento: cria (ou atualiza) a venda no financeiro.
-    await abrirPagamentoOrcamento(salvo);
+    // Pergunta do pagamento: cria (ou atualiza) a venda no financeiro. Cancelado não pergunta.
+    if (salvo.situacao !== "recusado") await abrirPagamentoOrcamento(salvo);
     f = formularioNovo();
     f.numero = proximoNumeroSugerido();
     await carregarOrcamentos();
@@ -847,6 +849,41 @@ async function excluir() {
   preencherTudo();
   irEtapa(1);
   aoMudar();
+}
+
+// ---------- Cancelar e reativar (orçamento já finalizado) ----------
+const orcamentoAberto = () => (f.editandoId ? orcamentos.find((x) => x.id === f.editandoId) : null);
+
+function mostrarBotaoCancelar() {
+  const o = orcamentoAberto();
+  const b = $("o-cancelar");
+  b.hidden = !o || o.situacao === "rascunho";
+  const reativar = o?.situacao === "recusado";
+  b.textContent = reativar ? "Reativar orçamento" : "Cancelar orçamento";
+  b.classList.toggle("perigo", !reativar);
+}
+
+async function cancelarOuReativar() {
+  const o = orcamentoAberto();
+  if (!o) return;
+  const nome = numeroOrcamento(o.numero, o.teste);
+  const reativar = o.situacao === "recusado";
+  const ok = await confirmar(
+    reativar
+      ? { titulo: "Reativar orçamento?", texto: `O orçamento ${nome} volta a valer.`, botao: "Reativar", botaoNao: "Voltar" }
+      : { titulo: "Cancelar orçamento?", texto: `O orçamento ${nome} fica como Cancelado e sai do "A receber". As peças reservadas voltam para o estoque.`, botao: "Cancelar orçamento", botaoNao: "Voltar" },
+  );
+  if (!ok) return;
+  const r = await (reativar ? window.dados.orcamentos.reativar(o.id) : window.dados.orcamentos.cancelar(o.id));
+  if (!r.ok) {
+    $("erro-orcamento").textContent = r.erro;
+    return;
+  }
+  $("erro-orcamento").textContent = "";
+  await carregarOrcamentos();
+  mostrarBotaoCancelar();
+  atualizarAvisoRevisao();
+  mostrarAviso(reativar ? `Orçamento ${nome} reativado.` : `Orçamento ${nome} cancelado.`);
 }
 
 // ---------- Início ----------
@@ -943,6 +980,7 @@ export function iniciarOrcamentos() {
   $("o-pdf-versoes").addEventListener("click", () => finalizar({ pdf: "versoes" }));
   for (const b of $("o-versoes").querySelectorAll("button")) b.addEventListener("click", () => trocarVersao(Number(b.dataset.versao)));
   $("o-excluir").addEventListener("click", excluir);
+  $("o-cancelar").addEventListener("click", cancelarOuReativar);
   $("o-revisar").addEventListener("click", async () => {
     await abrirRevisao();
     atualizarAvisoRevisao();

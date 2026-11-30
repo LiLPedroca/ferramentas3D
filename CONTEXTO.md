@@ -1201,3 +1201,13 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
 - Conferido: testes; capturas (ORE 116 mm, PAPAI 75, MAMÃE 65, FÉ 120, Pequeno 33).
 - Não conferido: fatiar/imprimir.
 - Só no PC do Pedro; sem release no GitHub.
+
+## v0.88.0 local (30/11/2026): cancelar orçamento, validade e Letreiro no Pequeno
+
+- Orçamentos: botão "Cancelar orçamento" (no passo Finalizar de um orçamento pronto) e "Reativar orçamento" (num cancelado). Cancelar é bloqueado se a venda ligada tem algum pagamento ("Este orçamento já tem pagamento recebido"). Pedido do Pedro.
+- Validade: no próprio dia do vencimento, orçamento pronto (finalizado/enviado/aprovado) sem pagamento vira cancelado com `cancelamento: "validade"` e aparece como "Vencido". Roda ao abrir o programa (`main.cjs`), a tela de Orçamentos e o Financeiro (`orcamentos:vencer`). `reativadoEm` impede cancelar de novo um orçamento reativado depois de vencer.
+- `core/orcamento.cjs`: `venceu`, `cancelarOrcamento`, `reativarOrcamento`, `rotuloSituacao`; campos opcionais `cancelamento` ("manual"/"validade") e `reativadoEm`. Editar um cancelado mantém cancelado e não abre a pergunta do pagamento.
+- Financeiro: `vendasValidas` tira das contas e listas a venda SEM pagamento de orçamento cancelado (os dados continuam gravados).
+- Letreiro abre no Pequeno (escala 50%).
+- Conferido: testes; capturas da lista (Finalizado/Cancelado/Vencido) e do botão Reativar; cancelar com sinal pago foi recusado.
+- Só no PC do Pedro; sem release no GitHub.

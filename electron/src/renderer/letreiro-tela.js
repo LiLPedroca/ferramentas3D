@@ -53,7 +53,7 @@ function virarLembrado() {
   }
 }
 
-const novasOpcoes = (extra = {}) => ({ ...structuredClone(PADRAO_LETREIRO), escala: 100, virar: virarLembrado(), ...structuredClone(extra) });
+const novasOpcoes = (extra = {}) => ({ ...structuredClone(PADRAO_LETREIRO), escala: 50, virar: virarLembrado(), ...structuredClone(extra) });
 
 let opcoes = novasOpcoes();
 let modelo = null;
@@ -73,7 +73,7 @@ const status = (texto, erro = false) => {
 };
 
 function marcarTamanhos() {
-  const escala = opcoes.escala ?? 100;
+  const escala = opcoes.escala ?? 50;
   if (document.activeElement !== $("lt-escala")) $("lt-escala").value = formatar(escala);
   for (const b of $("lt-tamanhos").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.escala) === escala));
 }
@@ -304,7 +304,7 @@ async function gerar() {
     const fontes = new Map(usadas.map((id, i) => [id, lista[i]]));
     ultimo = { M, fontes };
     if (reajustar) {
-      const r = ajustarTamanho(M, fontes, pedido, pedido.escala ?? 100);
+      const r = ajustarTamanho(M, fontes, pedido, pedido.escala ?? 50);
       reajustar = false;
       grandeAtual = r.grande;
       opcoes = { ...opcoes, altura: r.opcoes.altura, frases: r.opcoes.frases, enfeites: r.opcoes.enfeites };
@@ -358,7 +358,7 @@ function montarModelosProntos() {
       b.dataset.modelo = id;
       b.addEventListener("click", () => {
         projetoAtual = null;
-        opcoes = novasOpcoes({ ...m.opcoes, enfeites: [], escala: opcoes.escala ?? 100 });
+        opcoes = novasOpcoes({ ...m.opcoes, enfeites: [], escala: opcoes.escala ?? 50 });
         reajustar = true;
         preencherCampos();
         gerar();
@@ -552,7 +552,7 @@ export function iniciarLetreiro() {
       enfeites: Array.isArray(salvo.enfeites) ? salvo.enfeites.map((e) => ({ ...ENFEITE_LETREIRO, ...e })) : [],
       virar: { ...virarLembrado(), ...(salvo.virar ?? {}) },
     };
-    opcoes.escala ??= 100;
+    opcoes.escala ??= 50;
     reajustar = false; // modelo salvo abre do jeito que foi salvo
     projetoAtual = { id: p.id, nome: p.nome };
     preencherCampos();

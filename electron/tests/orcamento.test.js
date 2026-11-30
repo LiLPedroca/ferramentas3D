@@ -100,3 +100,45 @@ describe("PDF", () => {
     expect(nomeArquivoPdf({ ...o, cliente: null }, { hoje })).toBe("Orçamento - 0001 - 04-11-2026.pdf");
   });
 });
+
+describe("cancelar, reativar e vencer", () => {
+  const { cancelarOrcamento, reativarOrcamento, rotuloSituacao, venceu } = modelo;
+  const pronto = () => montarOrcamento({ ...base, situacao: "finalizado", validadeDias: "7" }, { id: ID, agora: AGORA });
+
+  it("vence no próprio dia da validade, não antes; rascunho e cancelado não vencem", () => {
+    const o = pronto(); // criado em 04/11, 7 dias: vence em 11/11
+    expect(venceu(o, new Date(2026, 10, 10, 23, 59))).toBe(false);
+    expect(venceu(o, new Date(2026, 10, 11, 0, 1))).toBe(true);
+    expect(venceu({ ...o, situacao: "rascunho" }, new Date(2026, 11, 1))).toBe(false);
+    expect(venceu(cancelarOrcamento(o), new Date(2026, 11, 1))).toBe(false);
+  });
+
+  it("cancelado pela validade aparece como Vencido; pelo botão, Cancelado", () => {
+    expect(rotuloSituacao(cancelarOrcamento(pronto(), "validade"))).toBe("Vencido");
+    expect(rotuloSituacao(cancelarOrcamento(pronto(), "manual"))).toBe("Cancelado");
+    expect(rotuloSituacao(pronto())).toBe("Finalizado");
+  });
+
+  it("reativado depois de vencer não é cancelado de novo pela validade", () => {
+    const cancelado = cancelarOrcamento(pronto(), "validade", "2026-11-11T12:00:00.000Z");
+    const ativo = reativarOrcamento(cancelado, "2026-11-12T12:00:00.000Z");
+    expect(ativo.situacao).toBe("finalizado");
+    expect(ativo.cancelamento).toBeUndefined();
+    expect(venceu(ativo, new Date(2026, 11, 20))).toBe(false);
+    // reativado antes de vencer: a validade continua valendo
+    const cedo = reativarOrcamento(cancelarOrcamento(pronto(), "manual", "2026-11-05T12:00:00.000Z"), "2026-11-05T13:00:00.000Z");
+    expect(venceu(cedo, new Date(2026, 10, 11, 12))).toBe(true);
+  });
+
+  it("só cancela pronto e só reativa cancelado", () => {
+    expect(() => cancelarOrcamento({ ...pronto(), situacao: "rascunho" })).toThrow(/finalizado/);
+    expect(() => reativarOrcamento(pronto())).toThrow(/não está cancelado/);
+  });
+
+  it("editar um cancelado mantém cancelado (e o motivo)", () => {
+    const cancelado = cancelarOrcamento(pronto(), "validade");
+    const editado = montarOrcamento({ ...base, situacao: "finalizado", observacoes: "x" }, { id: ID, anterior: cancelado });
+    expect(editado.situacao).toBe("recusado");
+    expect(editado.cancelamento).toBe("validade");
+  });
+});
