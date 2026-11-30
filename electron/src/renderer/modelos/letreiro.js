@@ -50,7 +50,7 @@ export const MODELOS_LETREIRO = {
       altura: 100,
       corPalavra: HEX.vermelho,
       frases: [
-        { ...FRASE_PADRAO, texto: "e confie", tamanho: 42, x: 18, y: -4, giro: -8 },
+        { ...FRASE_PADRAO, texto: "e confie", tamanho: 42, x: 18, y: -4, giro: 0 },
         { ...FRASE_PADRAO, ligado: false },
       ],
     },
@@ -62,8 +62,8 @@ export const MODELOS_LETREIRO = {
       altura: 75,
       corPalavra: HEX.azul,
       frases: [
-        { ...FRASE_PADRAO, texto: "melhor", tamanho: 32, x: -55, y: 28, giro: -6 },
-        { ...FRASE_PADRAO, texto: "do mundo", tamanho: 32, x: 50, y: -14, giro: -6 },
+        { ...FRASE_PADRAO, texto: "melhor", tamanho: 32, x: -55, y: 28, giro: 0 },
+        { ...FRASE_PADRAO, texto: "do mundo", tamanho: 32, x: 50, y: -14, giro: 0 },
       ],
     },
   },
@@ -74,7 +74,7 @@ export const MODELOS_LETREIRO = {
       altura: 70,
       corPalavra: HEX.vermelho,
       frases: [
-        { ...FRASE_PADRAO, texto: "para sempre", tamanho: 32, x: 0, y: 24, giro: -4 },
+        { ...FRASE_PADRAO, texto: "para sempre", tamanho: 32, x: 0, y: 24, giro: 0 },
         { ...FRASE_PADRAO, ligado: false },
       ],
     },
@@ -290,6 +290,7 @@ export function solidosDoLetreiro(M, guardar, fontes, o) {
     folga: o.folga,
     avisos,
     nomeBase: "palavra",
+    recorte: guardar(guardar(M.CrossSection.square([4000, 4000])).translate([-2000, pes])),
   });
   const cortar = (sec, rotulo) => {
     const cortada = acimaDosPes(M, guardar, sec, pes);

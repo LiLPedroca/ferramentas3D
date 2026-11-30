@@ -148,6 +148,10 @@ describe("letreiro inteiro", () => {
     }
   });
 
+  it("modelos prontos saem retos (frases sem giro)", () => {
+    for (const [id, m] of Object.entries(MODELOS_LETREIRO)) for (const f of m.opcoes.frases) expect(f.giro ?? 0, id).toBe(0);
+  });
+
   it("padrão abre em Ore e confie", () => {
     expect(PADRAO_LETREIRO.palavra).toBe("ORE");
     expect(PADRAO_LETREIRO.frases[0].texto).toBe("e confie");

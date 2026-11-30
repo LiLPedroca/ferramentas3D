@@ -96,7 +96,7 @@ export function ligarSoltas(M, guardar, sec, secBase, rotulo = "O nome", nomeBas
 // Cada peça: chapa apoiada REBAIXO abaixo da face; a base ganha o rebaixo com a folga. As primeiras
 // peças ficam inteiras; a que passa embaixo de outra já encaixada é recortada.
 // contorno (só a Inicial): { miolo, calcos, fundo } → a peça desce até o fundo dentro da letra vazada.
-export function criarEncaixe(M, guardar, { base, secBase, espessura, folga, avisos, contorno = null, nomeBase = "letra" }) {
+export function criarEncaixe(M, guardar, { base, secBase, espessura, folga, avisos, contorno = null, nomeBase = "letra", recorte = null }) {
   const apoio = espessura - REBAIXO;
   let solidoBase = base;
   let ocupado = null;
@@ -111,6 +111,8 @@ export function criarEncaixe(M, guardar, { base, secBase, espessura, folga, avis
     if (sec.area() < 1) throw new Error(`${rotulo} fica todo embaixo de outra peça. Mude a posição.`);
     // partes que encostam na base ficam soltas (cada uma no seu encaixe); só as que não encostam ganham ponte
     sec = ligarSoltas(M, guardar, sec, secBase, rotulo, nomeBase);
+    // a ponte também não passa da área permitida (no Letreiro: acima dos pés)
+    if (recorte) sec = guardar(sec.intersect(recorte));
     const encosta = guardar(sec.intersect(secBase));
     if (encosta.area() < 1) throw new Error(`${rotulo} não encosta na ${nomeBase}. Mude a posição.`);
     if (encosta.area() < 0.3 * sec.area()) avisos.push(`${rotulo} encosta pouco na ${nomeBase}: use cola.`);
