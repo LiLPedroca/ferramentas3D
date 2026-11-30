@@ -2,8 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as opentype from "opentype.js";
 import { beforeAll, describe, expect, it } from "vitest";
+import { achatarCaminho, caminhoDoTexto } from "../src/renderer/modelos/chaveiro.js";
 import { comEscopo, carregarManifold } from "../src/renderer/modelos/manifold.js";
 import {
+  ajustarTamanho,
+  ALTURA_GRANDE,
+  embutirAcentos,
+  escalarLetreiro,
   gerarLetreiro,
   MODELOS_LETREIRO,
   objetosDoLetreiro,
@@ -72,6 +77,32 @@ describe("palavra grande", () => {
     expect(altura).toBeGreaterThan(99.5);
     expect(altura).toBeLessThan(103); // o O passa um pouco da linha de base
     expect(Math.abs(pes[0] - pes[1])).toBeLessThan(2);
+  });
+
+  it("acento, ponto e cedilha entram na letra, sem ponte", () => {
+    const r = comEscopo(M, (guardar) =>
+      ["Ã", "É", "Ç", "Ô", "i", "j"].map((l) => {
+        const caminho = caminhoDoTexto(lilita(), l);
+        const sec = guardar(new M.CrossSection(achatarCaminho(caminho.commands, 0.02), "NonZero"));
+        const antes = sec.decompose().map(guardar).length;
+        const depois = embutirAcentos(M, guardar, sec);
+        return [l, antes, depois.decompose().map(guardar).length, depois.area() / sec.area()];
+      }),
+    );
+    expect(r.filter(([, antes]) => antes === 2).map(([l]) => l)).toEqual(expect.arrayContaining(["Ã", "É", "i", "j"]));
+    for (const [, , depois, area] of r) {
+      expect(depois).toBe(1);
+      // só sobrepõe: não ganha área de ponte
+      expect(area).toBeLessThanOrEqual(1);
+      expect(area).toBeGreaterThan(0.9);
+    }
+  });
+
+  it("palavra com acento sai numa peça", () => {
+    for (const palavra of ["MAMÃE", "CORAÇÃO", "FÉ"]) {
+      const pecas = comEscopo(M, (guardar) => secaoDaPalavra(M, guardar, lilita(), palavra, 60).sec.decompose().map(guardar).length);
+      expect(pecas).toBe(1);
+    }
   });
 
   it("espaço não separa a palavra", () => {
@@ -188,5 +219,46 @@ describe("revisão final", () => {
     const r = gerarLetreiro(M, fontes, { palavra: "ORE", frases: [{ ...PADRAO_LETREIRO.frases[0], texto: "👍" }, { ligado: false }] });
     expect(r.partes.map((x) => x.nome)).toEqual(["Palavra"]);
     expect(r.avisos.join(" ")).toMatch(/Esse emoji não tem figura: 👍/);
+  });
+});
+
+describe("tamanho automático", () => {
+  const largura = (r) => r.caixa.max[0] - r.caixa.min[0];
+
+  it("Grande: palavra comprida enche a mesa, curta para nos 120 mm", () => {
+    const longo = ajustarTamanho(M, fontes, { ...PADRAO_LETREIRO, ...semFrases, palavra: "MAMÃE", altura: 40 });
+    const r = gerarLetreiro(M, fontes, longo.opcoes);
+    expect(r.cabe).toBe(true);
+    expect(largura(r)).toBeGreaterThan(240);
+    expect(r.opcoes.altura).toBe(longo.grande);
+
+    const curto = ajustarTamanho(M, fontes, { ...PADRAO_LETREIRO, ...semFrases, palavra: "FÉ", altura: 40 });
+    expect(curto.grande).toBe(ALTURA_GRANDE);
+    expect(curto.opcoes.altura).toBe(120);
+  });
+
+  it("frases crescem junto e o encaixe continua no mesmo lugar", () => {
+    const base = { ...PADRAO_LETREIRO, ...MODELOS_LETREIRO.melhorPapai.opcoes };
+    const { opcoes } = ajustarTamanho(M, fontes, base, 50);
+    const f = opcoes.altura / base.altura;
+    expect(opcoes.frases[0].tamanho).toBeCloseTo(base.frases[0].tamanho * f, 0);
+    expect(opcoes.frases[0].x).toBeCloseTo(base.frases[0].x * f, 0);
+    expect(opcoes.frases[1].y).toBeCloseTo(base.frases[1].y * f, 0);
+    expect(gerarLetreiro(M, fontes, opcoes).cabe).toBe(true);
+  });
+
+  it("Pequeno e Médio são metade e 3/4 do Grande; acima de 100% para na mesa", () => {
+    const base = { ...PADRAO_LETREIRO, ...MODELOS_LETREIRO.oreConfie.opcoes };
+    const g = ajustarTamanho(M, fontes, base, 100);
+    expect(ajustarTamanho(M, fontes, base, 50).opcoes.altura).toBe(Math.round(g.grande / 2));
+    expect(ajustarTamanho(M, fontes, base, 75).opcoes.altura).toBe(Math.round(g.grande * 0.75));
+    const enorme = ajustarTamanho(M, fontes, base, 300);
+    expect(enorme.opcoes.altura).toBe(enorme.mesa);
+    expect(gerarLetreiro(M, fontes, enorme.opcoes).cabe).toBe(true);
+  });
+
+  it("escalar mexe em frases e enfeites", () => {
+    const o = escalarLetreiro({ altura: 100, frases: [{ tamanho: 40, x: 10, y: -20 }], enfeites: [{ tamanho: 30, x: 50, y: 5 }] }, 0.5);
+    expect(o).toMatchObject({ altura: 50, frases: [{ tamanho: 20, x: 5, y: -10 }], enfeites: [{ tamanho: 15, x: 25, y: 2.5 }] });
   });
 });

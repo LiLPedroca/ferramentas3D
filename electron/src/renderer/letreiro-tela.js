@@ -9,7 +9,19 @@ import { gerar3mfVarios } from "./modelos/exportar.js";
 import { carregarFonte } from "./modelos/fontes.js";
 import { geometriaDaMalha } from "./modelos/geometria.js";
 import { textoDasMedidas } from "./modelos/inicial.js";
-import { ENFEITE_LETREIRO, gerarLetreiro, LIMITES_LETREIRO, MAX_ENFEITES_LETREIRO, MODELOS_LETREIRO, objetosDoLetreiro, PADRAO_LETREIRO, VIRAR_LETREIRO } from "./modelos/letreiro.js";
+import {
+  ajustarTamanho,
+  ENFEITE_LETREIRO,
+  ESCALA_LETREIRO,
+  gerarLetreiro,
+  LIMITES_LETREIRO,
+  MAX_ENFEITES_LETREIRO,
+  MODELOS_LETREIRO,
+  objetosDoLetreiro,
+  PADRAO_LETREIRO,
+  TAMANHOS_LETREIRO,
+  VIRAR_LETREIRO,
+} from "./modelos/letreiro.js";
 import { motorDaTela } from "./modelos/manifold.js";
 import { criarPrevia } from "./modelos/previa3d.js";
 import { miniatura } from "./modelos/previa2d.js";
@@ -41,7 +53,7 @@ function virarLembrado() {
   }
 }
 
-const novasOpcoes = (extra = {}) => ({ ...structuredClone(PADRAO_LETREIRO), virar: virarLembrado(), ...structuredClone(extra) });
+const novasOpcoes = (extra = {}) => ({ ...structuredClone(PADRAO_LETREIRO), escala: 100, virar: virarLembrado(), ...structuredClone(extra) });
 
 let opcoes = novasOpcoes();
 let modelo = null;
@@ -50,14 +62,30 @@ let projetoAtual = null;
 let temporizador = null;
 let geracao = 0;
 let ultimo = null; // { M, fontes } da última peça gerada
+// Tamanho automático: ao trocar a palavra, a fonte, o modelo ou a escala, tudo é redimensionado para a
+// escala pedida do Grande (a maior altura que cabe na mesa, até 120 mm).
+let reajustar = true;
+let grandeAtual = null; // altura do Grande da última vez que ajustou
 
 const status = (texto, erro = false) => {
   $("lt-status").textContent = texto;
   $("lt-status").classList.toggle("erro", erro);
 };
 
+function marcarTamanhos() {
+  const escala = opcoes.escala ?? 100;
+  if (document.activeElement !== $("lt-escala")) $("lt-escala").value = formatar(escala);
+  for (const b of $("lt-tamanhos").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.escala) === escala));
+}
+
+function mudarEscala(escala) {
+  opcoes = { ...opcoes, escala };
+  reajustar = true;
+}
+
 function preencherCampos() {
   $("lt-palavra").value = opcoes.palavra;
+  marcarTamanhos();
   mostrarFonte($("lt-fonte-palavra"), opcoes.fontePalavra);
   for (const [id, chave] of Object.entries(CAMPOS_PALAVRA)) $(id).value = formatar(opcoes[chave]);
   marcarPaleta($("lt-paleta-palavra"), opcoes.corPalavra);
@@ -268,13 +296,21 @@ const partesDaPrevia = (m) => m.partes.map((p) => ({ nome: p.nome, cor: p.cor, g
 async function gerar() {
   invalidar();
   const minha = ++geracao;
-  const pedido = structuredClone(opcoes);
+  let pedido = structuredClone(opcoes);
   try {
     const usadas = [...new Set([pedido.fontePalavra, ...pedido.frases.filter((f) => f.ligado && f.texto).map((f) => f.fonte)])];
     const [M, ...lista] = await Promise.all([motorDaTela(), ...usadas.map((id) => carregarFonte(id))]);
     if (minha !== geracao) return;
     const fontes = new Map(usadas.map((id, i) => [id, lista[i]]));
     ultimo = { M, fontes };
+    if (reajustar) {
+      const r = ajustarTamanho(M, fontes, pedido, pedido.escala ?? 100);
+      reajustar = false;
+      grandeAtual = r.grande;
+      opcoes = { ...opcoes, altura: r.opcoes.altura, frases: r.opcoes.frases, enfeites: r.opcoes.enfeites };
+      pedido = structuredClone(opcoes);
+      preencherCampos();
+    }
     modelo = gerarLetreiro(M, fontes, pedido);
     if (modelo.opcoes.altura !== pedido.altura) {
       opcoes = { ...opcoes, altura: modelo.opcoes.altura };
@@ -322,7 +358,8 @@ function montarModelosProntos() {
       b.dataset.modelo = id;
       b.addEventListener("click", () => {
         projetoAtual = null;
-        opcoes = novasOpcoes({ ...m.opcoes, enfeites: [] });
+        opcoes = novasOpcoes({ ...m.opcoes, enfeites: [], escala: opcoes.escala ?? 100 });
+        reajustar = true;
         preencherCampos();
         gerar();
       });
@@ -352,8 +389,25 @@ function montarArabescos(k) {
   );
 }
 
+function montarTamanhos() {
+  $("lt-tamanhos").replaceChildren(
+    ...TAMANHOS_LETREIRO.map((t) => {
+      const b = el("button", "", t.nome);
+      b.type = "button";
+      b.dataset.escala = String(t.escala);
+      b.addEventListener("click", () => {
+        mudarEscala(t.escala);
+        preencherCampos();
+        gerar();
+      });
+      return b;
+    }),
+  );
+}
+
 export function iniciarLetreiro() {
   montarModelosProntos();
+  montarTamanhos();
   criarPaleta($("lt-paleta-palavra"), (cor) => mudar({ corPalavra: cor }));
   for (const i of [0, 1]) {
     const k = i + 1;
@@ -388,11 +442,15 @@ export function iniciarLetreiro() {
 
   $("lt-palavra").addEventListener("input", () => {
     opcoes = { ...opcoes, palavra: $("lt-palavra").value };
+    reajustar = true;
     agendar();
   });
   $("lt-fonte-palavra").addEventListener("click", async () => {
     const id = await escolherFonte(opcoes.fontePalavra);
-    if (id && id !== opcoes.fontePalavra) mudar({ fontePalavra: id });
+    if (id && id !== opcoes.fontePalavra) {
+      reajustar = true;
+      mudar({ fontePalavra: id });
+    }
   });
   for (const [id, chave] of Object.entries(CAMPOS_PALAVRA)) {
     $(id).addEventListener("input", () => {
@@ -403,6 +461,11 @@ export function iniciarLetreiro() {
         return;
       }
       opcoes = { ...opcoes, [chave]: v };
+      // altura digitada à mão: a escala mostra quanto ela é do Grande
+      if (chave === "altura" && grandeAtual) {
+        opcoes.escala = Math.round((v / grandeAtual) * 100);
+        marcarTamanhos();
+      }
       agendar();
     });
     $(id).addEventListener("change", () => {
@@ -410,6 +473,25 @@ export function iniciarLetreiro() {
       gerar();
     });
   }
+  $("lt-escala").addEventListener("input", () => {
+    const v = numero($("lt-escala").value);
+    if (!Number.isFinite(v) || v <= 0) {
+      invalidar();
+      status("Digite um número.", true);
+      return;
+    }
+    mudarEscala(v);
+    marcarTamanhos();
+    agendar();
+  });
+  $("lt-escala").addEventListener("change", () => {
+    const [min, max] = ESCALA_LETREIRO;
+    const v = numero($("lt-escala").value);
+    if (Number.isFinite(v)) mudarEscala(Math.min(max, Math.max(min, v)));
+    $("lt-escala").value = formatar(opcoes.escala);
+    preencherCampos();
+    gerar();
+  });
   for (const b of document.querySelectorAll("[data-lt-material]")) b.addEventListener("click", () => mudar({ material: b.dataset.ltMaterial }));
 
   $("lt-add-figura").addEventListener("click", async () => {
@@ -470,6 +552,8 @@ export function iniciarLetreiro() {
       enfeites: Array.isArray(salvo.enfeites) ? salvo.enfeites.map((e) => ({ ...ENFEITE_LETREIRO, ...e })) : [],
       virar: { ...virarLembrado(), ...(salvo.virar ?? {}) },
     };
+    opcoes.escala ??= 100;
+    reajustar = false; // modelo salvo abre do jeito que foi salvo
     projetoAtual = { id: p.id, nome: p.nome };
     preencherCampos();
     gerar();

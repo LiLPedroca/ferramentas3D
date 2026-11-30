@@ -1191,3 +1191,13 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
 - Conferido: 685+ testes; captura escura/clara; arrasto simulado moveu o nome (0/−10 → 40,5/23); fatiado: Contorno + coroa + coração = 4 placas, sem M600, pesos a <5% (letra 84,2/81,1, nome 25,9/24,6, enfeites 10,7/10,4 e 9,8/9,4 g).
 - Não conferido: impressão real dos enfeites; arrastar com mouse de verdade (só eventos simulados).
 - Só no PC do Pedro; sem release no GitHub.
+
+## v0.87.0 local (30/11/2026): Letreiro com tamanho automático e acento embutido
+
+- Acento, ponto do i/j e cedilha da palavra grande: `embutirAcentos` (em `modelos/letreiro.js`) desce (ou sobe, na cedilha) a parte solta até encostar no corpo da letra e entra mais 15% da altura dela (`ENTRADA_ACENTO`). Nada de ponte ligando o acento (pedido do Pedro). A junção das letras continua andando até encostar; `unirIlhas` só sobra para símbolo raro (ex.: %).
+- Tamanho automático: `ajustarTamanho(M, fontes, opcoes, escala)` mede o letreiro montado (palavra + frases + enfeites) e calcula o Grande = a maior altura que cabe em 250 mm, até `ALTURA_GRANDE` (120 mm). `escalarLetreiro` cresce tudo junto (altura, tamanho e posição de frases e enfeites).
+- Tela: Tamanho com Pequeno/Médio/Grande (50/75/100%) e campo Escala (%, 10–300; acima de 100 para no limite da mesa). Reajusta ao trocar palavra, fonte da palavra, modelo pronto ou escala. Altura digitada à mão vale até a próxima troca, e a Escala mostra quanto ela é do Grande. Modelo salvo abre como foi salvo.
+- Modelos prontos com as posições dos prints do Pedro: Ore e confie (frase x 53, y −15), Melhor papai do mundo (melhor −71/37, do mundo 58/−20), medidas a 100/75 mm de altura.
+- Conferido: testes; capturas (ORE 116 mm, PAPAI 75, MAMÃE 65, FÉ 120, Pequeno 33).
+- Não conferido: fatiar/imprimir.
+- Só no PC do Pedro; sem release no GitHub.

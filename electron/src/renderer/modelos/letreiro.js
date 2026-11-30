@@ -50,7 +50,7 @@ export const MODELOS_LETREIRO = {
       altura: 100,
       corPalavra: HEX.vermelho,
       frases: [
-        { ...FRASE_PADRAO, texto: "e confie", tamanho: 42, x: 18, y: -4, giro: 0 },
+        { ...FRASE_PADRAO, texto: "e confie", tamanho: 42, x: 53, y: -15, giro: 0 },
         { ...FRASE_PADRAO, ligado: false },
       ],
     },
@@ -62,8 +62,8 @@ export const MODELOS_LETREIRO = {
       altura: 75,
       corPalavra: HEX.azul,
       frases: [
-        { ...FRASE_PADRAO, texto: "melhor", tamanho: 32, x: -55, y: 28, giro: 0 },
-        { ...FRASE_PADRAO, texto: "do mundo", tamanho: 32, x: 50, y: -14, giro: 0 },
+        { ...FRASE_PADRAO, texto: "melhor", tamanho: 32, x: -71, y: 37, giro: 0 },
+        { ...FRASE_PADRAO, texto: "do mundo", tamanho: 32, x: 58, y: -20, giro: 0 },
       ],
     },
   },
@@ -170,12 +170,40 @@ function secaoDoTrecho(M, guardar, fonte, texto, x = 0) {
   return x ? guardar(sec.translate([x, 0])) : sec;
 }
 
+// Acento, ponto do i/j e cedilha soltos entram na letra: descem (ou sobem, a cedilha) até encostar no
+// corpo da letra e entram mais 15% da própria altura. A letra vira uma peça só, sem ponte.
+export const ENTRADA_ACENTO = 0.15;
+
+export function embutirAcentos(M, guardar, sec) {
+  const partes = sec.decompose().map(guardar);
+  if (partes.length <= 1) return sec;
+  const corpo = partes.reduce((a, p) => (p.area() > a.area() ? p : a));
+  const cb = corpo.bounds();
+  const meio = (b) => (b.min[1] + b.max[1]) / 2;
+  const encosta = (p) => guardar(p.intersect(corpo)).area() > 0;
+  const postas = partes.map((p) => {
+    if (p === corpo || encosta(p)) return p;
+    const pb = p.bounds();
+    const sinal = meio(pb) > meio(cb) ? -1 : 1;
+    const maximo = cb.max[1] - cb.min[1] + pb.max[1] - pb.min[1];
+    const passo = maximo / 400;
+    for (let d = passo; d <= maximo; d += passo) {
+      if (encosta(guardar(p.translate([0, sinal * d])))) return guardar(p.translate([0, sinal * (d + ENTRADA_ACENTO * (pb.max[1] - pb.min[1]))]));
+    }
+    return p; // não encosta andando na vertical (ex.: %): fica onde está
+  });
+  return guardar(M.CrossSection.union(postas));
+}
+
 // Palavra grande: letras (sem os espaços) encostadas uma na outra, pés na linha de base; altura = da
 // linha de base ao topo da letra mais alta. Devolve a seção centrada na origem e os avisos.
 export function secaoDaPalavra(M, guardar, fonte, texto, altura) {
   conferirCaracteres(fonte, texto);
   const letras = [...texto.replace(/\s/g, "")];
-  const secoes = letras.map((l) => secaoDoTrecho(M, guardar, fonte, l));
+  const secoes = letras.map((l) => {
+    const s = secaoDoTrecho(M, guardar, fonte, l);
+    return s && embutirAcentos(M, guardar, s);
+  });
   const validas = secoes.map((s, i) => [s, letras[i]]).filter(([s]) => s);
   if (!validas.length) throw new Error("A palavra não tem letras desenháveis nesta fonte.");
   const topo = Math.max(...validas.map(([s]) => s.bounds().max[1]));
@@ -189,7 +217,10 @@ export function secaoDaPalavra(M, guardar, fonte, texto, altura) {
     const inicio = bj.max[0] - bs.min[0];
     const limite = inicio - 0.4 * (bs.max[0] - bs.min[0]);
     let dx = inicio;
-    while (dx > limite && guardar(junta.intersect(guardar(s.translate([dx, 0])))).area() < alvo) dx -= passo;
+    const area = (x) => guardar(junta.intersect(guardar(s.translate([x, 0])))).area();
+    while (dx > limite && area(dx) < alvo) dx -= passo;
+    // ainda sem encostar (letra com vão grande): continua até encostar, para não precisar de ponte
+    while (area(dx) <= 0 && dx > bj.min[0] - bs.max[0]) dx -= passo;
     const posta = guardar(s.translate([dx, 0]));
     colocadas.push([posta, letra]);
     junta = guardar(junta.add(posta));
@@ -201,6 +232,7 @@ export function secaoDaPalavra(M, guardar, fonte, texto, altura) {
     if (s.bounds().min[1] * k < -0.02 * altura) avisos.push(`A letra ${letra} desce abaixo dos pés: o letreiro vai apoiar nela.`);
   }
   const escalada = guardar(junta.scale([k, k]));
+  // depois de embutir os acentos tudo já se toca; a ponte fica só para símbolo raro (ex.: %)
   const unida = unirIlhas(M, guardar, escalada, 2.4);
   const b = unida.bounds();
   return { sec: guardar(unida.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2])), avisos };
@@ -353,4 +385,64 @@ export function gerarLetreiro(M, fontes, entrada) {
     delete o.alturaPedida;
     return { partes, malhas, camadas, caixa: { min, max }, cabe, avisos, opcoes: o, virar: pecasViradas(o) };
   });
+}
+
+// ---------- Tamanho automático (Escala, Pequeno/Médio/Grande) ----------
+// Grande = 100%: a maior altura em que o letreiro todo cabe na mesa, até ALTURA_GRANDE.
+export const ALTURA_GRANDE = 120;
+export const ESCALA_LETREIRO = [10, 300];
+export const TAMANHOS_LETREIRO = [
+  { id: "pequeno", nome: "Pequeno", escala: 50 },
+  { id: "medio", nome: "Médio", escala: 75 },
+  { id: "grande", nome: "Grande", escala: 100 },
+];
+
+const decimo = (n) => Math.round(n * 10) / 10;
+const prender = (n, [min, max]) => Math.min(max, Math.max(min, n));
+
+// Tudo cresce junto: altura da palavra, tamanho e posição das frases e dos enfeites.
+export function escalarLetreiro(o, fator) {
+  const L = LIMITES_LETREIRO;
+  const item = (x, limTamanho) => ({
+    ...x,
+    tamanho: prender(decimo(x.tamanho * fator), limTamanho),
+    x: prender(decimo(x.x * fator), L.posicao),
+    y: prender(decimo(x.y * fator), L.posicao),
+  });
+  return {
+    ...o,
+    altura: prender(decimo(o.altura * fator), L.altura),
+    frases: o.frases.map((f) => item(f, L.tamanho)),
+    enfeites: (o.enfeites ?? []).map((e) => item(e, L.tamanhoEnfeite)),
+  };
+}
+
+// Largura e altura (mm) do letreiro montado, visto de frente.
+function medidasDoLetreiro(M, guardar, fontes, o) {
+  const palavra = secaoDaPalavra(M, guardar, fonteDe(fontes, o.fontePalavra), o.palavra, o.altura).sec;
+  const pes = palavra.bounds().min[1];
+  const secs = [palavra];
+  for (const f of o.frases) {
+    if (!f.ligado || !f.texto) continue;
+    const { sec } = secaoDaFrase(M, guardar, fonteDe(fontes, f.fonte), f);
+    if (sec) secs.push(acimaDosPes(M, guardar, sec, pes));
+  }
+  for (const e of o.enfeites) secs.push(acimaDosPes(M, guardar, secaoDoEnfeite(M, guardar, e), pes));
+  const caixas = secs.filter((s) => s.area() > 0).map((s) => s.bounds());
+  const larg = Math.max(...caixas.map((b) => b.max[0])) - Math.min(...caixas.map((b) => b.min[0]));
+  const alt = Math.max(...caixas.map((b) => b.max[1])) - Math.min(...caixas.map((b) => b.min[1]));
+  return [larg, alt];
+}
+
+// Opções com o tamanho da escala pedida (100 = Grande). Acima de 100 cresce até o limite da mesa.
+// Devolve { opcoes, grande, mesa }: altura do Grande e a maior altura que cabe na mesa.
+export function ajustarTamanho(M, fontes, entrada, escala = 100) {
+  const o = validarOpcoesLetreiro(entrada);
+  const [larg, alt] = comEscopo(M, (guardar) => medidasDoLetreiro(M, guardar, fontes, o));
+  // tudo escala junto, então a medida cresce na mesma proporção da altura
+  const mesa = Math.floor(o.altura * (MAXIMO / Math.max(larg, alt)) * 0.995);
+  const grande = Math.min(ALTURA_GRANDE, mesa);
+  const alvo = prender(Math.min(mesa, Math.round((grande * prender(escala, ESCALA_LETREIRO)) / 100)), LIMITES_LETREIRO.altura);
+  const opcoes = escalarLetreiro({ ...entrada, altura: o.altura, frases: o.frases.map((f, i) => ({ ...entrada.frases?.[i], ...f })), enfeites: o.enfeites.map((e, i) => ({ ...entrada.enfeites?.[i], ...e })) }, alvo / o.altura);
+  return { opcoes, grande, mesa };
 }
