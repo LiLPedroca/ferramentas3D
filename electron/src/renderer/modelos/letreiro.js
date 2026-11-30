@@ -196,6 +196,7 @@ export function secaoDaPalavra(M, guardar, fonte, texto, altura) {
   }
   const k = altura / topo;
   const avisos = [];
+  if (/\s/.test(texto)) avisos.push("O espaço da palavra grande foi tirado: ela sai numa peça só.");
   for (const [s, letra] of colocadas) {
     if (s.bounds().min[1] * k < -0.02 * altura) avisos.push(`A letra ${letra} desce abaixo dos pés: o letreiro vai apoiar nela.`);
   }
@@ -234,7 +235,7 @@ export function secaoDaFrase(M, guardar, fonte, frase) {
       ultimoTexto = " ";
     }
   }
-  if (!pedacos.length) throw new Error("A frase ficou vazia.");
+  if (!pedacos.length) return { sec: null, avisos }; // só emoji sem figura: a frase fica de fora
   let sec = guardar(M.CrossSection.union(pedacos));
   if (frase.posicaoArabesco !== "nenhum") {
     const b = sec.bounds();
@@ -301,6 +302,7 @@ export function solidosDoLetreiro(M, guardar, fontes, o) {
     if (!f.ligado || !f.texto) return;
     const { sec, avisos: daFrase } = secaoDaFrase(M, guardar, fonteDe(fontes, f.fonte), f);
     avisos.push(...daFrase);
+    if (!sec) return;
     ({ solido: frases[i], sec: secFrases[i] } = encaixar(cortar(sec, `A frase ${i + 1}`), f.espessura, `A frase ${i + 1}`));
   });
   const enfeites = [];

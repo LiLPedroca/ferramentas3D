@@ -52,9 +52,12 @@ export function separarEmojis(texto) {
     } else if (EMOJI.test(limpo)) {
       desconhecidos.push(limpo);
     } else {
+      // sinal de variação e de tecla (1️⃣) soltos não têm desenho na fonte
+      const texto = segment.replace(/[️⃣]/g, "");
+      if (!texto) continue;
       const ultima = partes[partes.length - 1];
-      if (ultima?.tipo === "texto") ultima.texto += segment;
-      else partes.push({ tipo: "texto", texto: segment });
+      if (ultima?.tipo === "texto") ultima.texto += texto;
+      else partes.push({ tipo: "texto", texto });
     }
   }
   return { partes, desconhecidos };

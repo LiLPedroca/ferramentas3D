@@ -319,6 +319,11 @@ export async function enfeiteDaImagem(arquivo) {
   } catch {
     throw new Error("Não foi possível usar essa imagem. Use PNG, JPEG, WebP ou HEIC.");
   }
-  const { svg } = vetorizar(imagem, { modo: "cores", cores: 4, detalhe: "medio", suavizar: true, removerFundo: true });
-  return { lacos: lacosDaImagem(await motorDaTela(), coresDoSvg(svg)), nomeImagem: arquivo.name };
+  try {
+    const { svg } = vetorizar(imagem, { modo: "cores", cores: 4, detalhe: "medio", suavizar: true, removerFundo: true });
+    return { lacos: lacosDaImagem(await motorDaTela(), coresDoSvg(svg)), nomeImagem: arquivo.name };
+  } catch (erro) {
+    // só as mensagens nossas ("A imagem …") vão para a tela; erro técnico vira a mensagem geral
+    throw new Error(erro?.message?.startsWith("A imagem") ? erro.message : "Não foi possível usar essa imagem. Use PNG, JPEG, WebP ou HEIC.");
+  }
 }

@@ -173,3 +173,16 @@ describe("letreiro inteiro", () => {
     expect(validarOpcoesLetreiro({ palavra: "Pietra" }).palavra).toBe("Pietra");
   });
 });
+
+describe("revisão final", () => {
+  it("palavra com espaço avisa que o espaço sai", () => {
+    const r = gerarLetreiro(M, fontes, { ...semFrases, palavra: "PAI NOSSO", altura: 60 });
+    expect(r.avisos.join(" ")).toMatch(/O espaço da palavra grande foi tirado/);
+  });
+
+  it("frase só com emoji sem figura não derruba o letreiro: fica de fora com aviso", () => {
+    const r = gerarLetreiro(M, fontes, { palavra: "ORE", frases: [{ ...PADRAO_LETREIRO.frases[0], texto: "👍" }, { ligado: false }] });
+    expect(r.partes.map((x) => x.nome)).toEqual(["Palavra"]);
+    expect(r.avisos.join(" ")).toMatch(/Esse emoji não tem figura: 👍/);
+  });
+});

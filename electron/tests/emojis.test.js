@@ -34,4 +34,8 @@ describe("emojis no texto", () => {
     expect(Object.keys(EMOJIS).length).toBeGreaterThanOrEqual(20);
     for (const [emoji, id] of Object.entries(EMOJIS)) expect(ICONES_ENFEITE[id], emoji).toBeTruthy();
   });
+
+  it("sinal de variação solto não fica no texto", () => {
+    expect(separarEmojis("nº 1️").partes).toEqual([{ tipo: "texto", texto: "nº 1" }]);
+  });
 });
