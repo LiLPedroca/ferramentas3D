@@ -634,6 +634,16 @@ export const NOVIDADES = [
     itens: ["Letra sólida ou só com a borda", "Um ou dois nomes, cada um na sua cor", "Cada peça sai numa placa: não precisa de AMS"],
     botao: "Criar uma inicial",
   },
+  {
+    id: "inicial-sem-liga",
+    versao: "0.82.1",
+    tela: "inicial",
+    icone: "inicial",
+    titulo: "Inicial decorativa: nome sem liga aparente",
+    texto: "As letras soltas do nome continuam numa peça só, mas a ligação fica escondida dentro da letra.",
+    itens: ["A face do nome mostra só o texto"],
+    botao: "Abrir a Inicial decorativa",
+  },
 ];
 
 // "0.41.0" < "0.42.0"

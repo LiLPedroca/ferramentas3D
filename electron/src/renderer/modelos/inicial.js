@@ -151,12 +151,15 @@ export function solidosDoInicial(M, guardar, fontes, o) {
   const apoio = o.espessura - REBAIXO;
   o.nomes.forEach((n, i) => {
     if (!n.ligado || !n.texto) return;
+    // letras soltas: ligadas por pontes só nos 2 mm de baixo (escondidas no rebaixo); a face fica só com o texto
     const sec = secaoDoNome(M, guardar, fonteDe(fontes, n.fonte), n);
-    const encosta = guardar(sec.intersect(secLetra));
+    const inteiro = unirIlhas(M, guardar, sec, 2.4);
+    const encosta = guardar(inteiro.intersect(secLetra));
     if (encosta.area() < 1) throw new Error(`O nome ${i + 1} não encosta na letra. Mude a posição.`);
     if (encosta.area() < 0.3 * sec.area()) avisos.push(`O nome ${i + 1} encosta pouco na letra: use cola.`);
     letra = guardar(letra.subtract(extrudar(guardar, guardar(encosta.offset(FOLGA / 2, "Round", 2, 32)), apoio, o.espessura + 1)));
     let solido = extrudar(guardar, sec, apoio, apoio + n.espessura);
+    if (inteiro !== sec) solido = guardar(solido.add(extrudar(guardar, inteiro, apoio, apoio + REBAIXO)));
     if (contorno) {
       let livre = miolo;
       if (calcos) livre = guardar(miolo.subtract(calcos));
@@ -260,10 +263,9 @@ export function objetosDoInicial(partes, mesa = [260, 260]) {
   });
 }
 
-// Seção do nome: altura do texto = tamanho, centro em (x, y), letras soltas ligadas por pontes.
+// Seção do nome (só o texto): altura do texto = tamanho, centro em (x, y).
 export function secaoDoNome(M, guardar, fonte, nome) {
-  const sec = secaoComAltura(M, guardar, fonte, nome.texto, nome.tamanho, nome.x, nome.y);
-  return unirIlhas(M, guardar, sec, 2.4);
+  return secaoComAltura(M, guardar, fonte, nome.texto, nome.tamanho, nome.x, nome.y);
 }
 
 // Gera as peças: { partes: [{ nome, cor, vertices, triangulos, volume }], caixa, cabe, avisos, opcoes }.

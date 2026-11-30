@@ -114,6 +114,26 @@ describe("nomes", () => {
     expect(partes).toBe(1);
   });
 
+  it("ponte entre letras soltas fica escondida no rebaixo (não aparece na face)", () => {
+    const [inteiro, naFace, naPonte, areaFace, areaTexto] = comEscopo(M, (guardar) => {
+      const o = validarOpcoesInicial(umNome({}, { espessura: 20, montagem: "nenhuma" }));
+      const s = solidosDoInicial(M, guardar, fontes, o);
+      const apoio = 20 - REBAIXO;
+      const face = guardar(s.nomes[0].slice(apoio + 6 - 0.5));
+      return [
+        s.nomes[0].decompose().map(guardar).length,
+        face.decompose().map(guardar).length,
+        guardar(s.nomes[0].slice(apoio + REBAIXO / 2)).decompose().map(guardar).length,
+        face.area(),
+        s.secNomes[0].area(),
+      ];
+    });
+    expect(inteiro).toBe(1); // continua uma peça só
+    expect(naPonte).toBe(1); // ligada embaixo, dentro do rebaixo
+    expect(naFace).toBeGreaterThan(1); // na face, o "P" do Pacifico fica separado do "edro"
+    expect(areaFace).toBeCloseTo(areaTexto, 0);
+  });
+
   it("rebaixo: o nome entra 2 mm na letra, com folga", () => {
     const r = gerarInicial(M, fontes, umNome({}, { espessura: 20 }));
     const nome = peca(r, "Nome 1");
