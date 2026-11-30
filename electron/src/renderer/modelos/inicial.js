@@ -2,6 +2,7 @@
 // Cada peça sai numa placa própria do 3MF, na sua cor (não precisa de AMS).
 import { secaoDoTexto } from "./chaveiro.js";
 import { HEX } from "./cores-prontas.js";
+import { colocar, FORMAS_ENFEITE, secaoDoEnfeite } from "./enfeites.js";
 import { pesoCurto } from "./estimativa.js";
 import { geometriaDaMalha, posicionarNaOrigem } from "./geometria.js";
 import { comEscopo, malhaDoSolido, unirIlhas } from "./manifold.js";
@@ -15,7 +16,9 @@ export const MAXIMO = 250; // mm: limite em X e Y para caber na Kobra X (mesa de
 export const ESTILOS_LETRA = ["solido", "contorno"];
 export const MONTAGENS = ["pendurar", "empe", "nenhuma"]; // "nenhuma" só para comparação nos testes
 
-const NOME_PADRAO = { texto: "", fonte: "Pacifico", tamanho: 60, espessura: 6, x: 0, y: -10, cor: HEX.branco, ligado: true };
+const NOME_PADRAO = { texto: "", fonte: "Pacifico", tamanho: 60, espessura: 6, x: 0, y: -10, giro: 0, cor: HEX.branco, ligado: true };
+export const ENFEITE_PADRAO = { forma: "coracao", tamanho: 40, espessura: 6, x: 0, y: 0, giro: 0, cor: HEX.vermelho ?? HEX.branco };
+export const MAX_ENFEITES = 6;
 
 export const PADRAO_INICIAL = {
   inicial: "",
@@ -33,6 +36,7 @@ export const PADRAO_INICIAL = {
     { ...NOME_PADRAO, texto: "Pedro" },
     { ...NOME_PADRAO, tamanho: 40, y: -60, ligado: false },
   ],
+  enfeites: [],
 };
 
 export const LIMITES_INICIAL = {
@@ -44,6 +48,8 @@ export const LIMITES_INICIAL = {
   posicao: [-150, 150],
   folga: [0, 1],
   preenchimento: [0, 100],
+  tamanhoEnfeite: [10, 150],
+  giro: [-180, 180],
 };
 
 const COR = /^#[0-9a-f]{6}$/i;
@@ -53,6 +59,28 @@ function numero(valor, nome, [min, max]) {
   const n = Number(valor);
   if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${nome}: use de ${fmt(min)} a ${fmt(max)} mm.`);
   return n;
+}
+
+function graus(valor, nome) {
+  const n = Number(valor);
+  const [min, max] = LIMITES_INICIAL.giro;
+  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${nome}: use de ${min} a ${max}°.`);
+  return n;
+}
+
+function validarEnfeite(entrada, i) {
+  const e = { ...ENFEITE_PADRAO, ...(entrada ?? {}) };
+  const rotulo = `enfeite ${i + 1}`;
+  if (!Object.hasOwn(FORMAS_ENFEITE, e.forma)) throw new Error(`Enfeite ${i + 1}: figura inválida.`);
+  return {
+    forma: e.forma,
+    tamanho: numero(e.tamanho, `Tamanho do ${rotulo}`, LIMITES_INICIAL.tamanhoEnfeite),
+    espessura: numero(e.espessura, `Espessura do ${rotulo}`, LIMITES_INICIAL.espessuraNome),
+    x: numero(e.x, `Posição X do ${rotulo}`, LIMITES_INICIAL.posicao),
+    y: numero(e.y, `Posição Y do ${rotulo}`, LIMITES_INICIAL.posicao),
+    giro: graus(e.giro, `Giro do ${rotulo}`),
+    cor: COR.test(e.cor) ? e.cor : ENFEITE_PADRAO.cor,
+  };
 }
 
 function porcento(valor) {
@@ -74,6 +102,7 @@ function validarNome(entrada, padrao, i) {
     espessura: numero(n.espessura, `Espessura do ${rotulo.toLowerCase()}`, LIMITES_INICIAL.espessuraNome),
     x: numero(n.x, `Posição X do ${rotulo.toLowerCase()}`, LIMITES_INICIAL.posicao),
     y: numero(n.y, `Posição Y do ${rotulo.toLowerCase()}`, LIMITES_INICIAL.posicao),
+    giro: graus(n.giro ?? 0, `Giro do ${rotulo.toLowerCase()}`),
     cor: COR.test(n.cor) ? n.cor : padrao.cor,
     ligado: n.ligado !== false,
   };
@@ -96,6 +125,8 @@ export function validarOpcoesInicial(entrada = {}) {
   if (!ESTILOS_LETRA.includes(e.estilo)) throw new Error("Estilo da letra inválido.");
   if (!MONTAGENS.includes(e.montagem)) throw new Error("Montagem inválida.");
   if (!MATERIAIS_IMPRESSAO.includes(e.material)) throw new Error("Material inválido: use PLA ou PETG.");
+  const enfeites = Array.isArray(e.enfeites) ? e.enfeites : [];
+  if (enfeites.length > MAX_ENFEITES) throw new Error(`Use até ${MAX_ENFEITES} enfeites.`);
   return {
     inicial: inicial.join("").toLocaleUpperCase("pt-BR"),
     estilo: e.estilo,
@@ -109,6 +140,7 @@ export function validarOpcoesInicial(entrada = {}) {
     material: e.material,
     preenchimento: porcento(e.preenchimento),
     nomes,
+    enfeites: enfeites.map(validarEnfeite),
   };
 }
 
@@ -191,31 +223,49 @@ export function solidosDoInicial(M, guardar, fontes, o) {
     }
   }
 
-  // nomes: chapa plana apoiada 2 mm abaixo da face da letra; no Contorno, desce até o fundo dentro da letra
-  const nomes = [];
-  const secNomes = [];
+  // nomes e enfeites: chapa plana apoiada 2 mm abaixo da face da letra; no Contorno, desce até o fundo
+  // dentro da letra. Os nomes ficam inteiros por cima; o enfeite que passa embaixo de outra peça é recortado.
   const apoio = o.espessura - REBAIXO;
-  o.nomes.forEach((n, i) => {
-    if (!n.ligado || !n.texto) return;
-    // partes do nome que encostam na letra ficam soltas (cada uma no seu encaixe); só as que não encostam ganham ponte
-    const sec = ligarSoltas(M, guardar, secaoDoNome(M, guardar, fonteDe(fontes, n.fonte), n), secLetra);
+  let ocupado = null;
+  const encaixar = (bruta, espessura, rotulo) => {
+    let sec = bruta;
+    if (ocupado) {
+      sec = guardar(sec.subtract(guardar(ocupado.offset(o.folga, "Round", 2, 32))));
+      // pedaços recortados que não encostam na letra ficariam no ar (e uma ponte passaria por cima da outra peça)
+      const pedacos = sec.decompose().map(guardar).filter((p) => guardar(p.intersect(secLetra)).area() >= 1);
+      sec = pedacos.length ? guardar(M.CrossSection.union(pedacos)) : guardar(sec.subtract(sec));
+    }
+    if (sec.area() < 1) throw new Error(`${rotulo} fica todo embaixo de outra peça. Mude a posição.`);
+    // partes que encostam na letra ficam soltas (cada uma no seu encaixe); só as que não encostam ganham ponte
+    sec = ligarSoltas(M, guardar, sec, secLetra, rotulo);
     const encosta = guardar(sec.intersect(secLetra));
-    if (encosta.area() < 1) throw new Error(`O nome ${i + 1} não encosta na letra. Mude a posição.`);
-    if (encosta.area() < 0.3 * sec.area()) avisos.push(`O nome ${i + 1} encosta pouco na letra: use cola.`);
+    if (encosta.area() < 1) throw new Error(`${rotulo} não encosta na letra. Mude a posição.`);
+    if (encosta.area() < 0.3 * sec.area()) avisos.push(`${rotulo} encosta pouco na letra: use cola.`);
     letra = guardar(letra.subtract(extrudar(guardar, guardar(encosta.offset(o.folga / 2, "Round", 2, 32)), apoio, o.espessura + 1)));
-    let solido = extrudar(guardar, sec, apoio, apoio + n.espessura);
+    let solido = extrudar(guardar, sec, apoio, apoio + espessura);
     if (contorno) {
       let livre = miolo;
       if (calcos) livre = guardar(miolo.subtract(calcos));
       const dentro = guardar(guardar(sec.intersect(livre)).offset(-o.folga / 2, "Round", 2, 32));
       if (dentro.area() > 1) solido = guardar(solido.add(extrudar(guardar, dentro, FUNDO, apoio + 0.01)));
     }
-    nomes[i] = solido;
-    secNomes[i] = sec;
+    ocupado = ocupado ? guardar(ocupado.add(sec)) : sec;
+    return { solido, sec };
+  };
+  const nomes = [];
+  const secNomes = [];
+  o.nomes.forEach((n, i) => {
+    if (!n.ligado || !n.texto) return;
+    ({ solido: nomes[i], sec: secNomes[i] } = encaixar(secaoDoNome(M, guardar, fonteDe(fontes, n.fonte), n), n.espessura, `O nome ${i + 1}`));
+  });
+  const enfeites = [];
+  const secEnfeites = [];
+  o.enfeites.forEach((e, i) => {
+    ({ solido: enfeites[i], sec: secEnfeites[i] } = encaixar(secaoDoEnfeite(M, guardar, e), e.espessura, `O enfeite ${i + 1}`));
   });
   const lb = secLetra.bounds();
   const base = o.montagem === "empe" ? solidoDaBase(M, guardar, o.espessura, (lb.max[0] - lb.min[0]) * 0.6) : null;
-  return { secLetra, letra, nomes, secNomes, base, furos, avisos };
+  return { secLetra, letra, nomes, secNomes, enfeites, secEnfeites, base, furos, avisos };
 }
 
 // "151,7 × 200 × 24 mm · 2 peças · ≈ 126 g" (linha embaixo da prévia), com o peso impresso.
@@ -292,13 +342,13 @@ export function solidoDaBase(M, guardar, espessura, comprimento) {
   return guardar(bloco.subtract(rasgo));
 }
 
-// Peças → objetos do gerar3mfVarios: uma placa por peça, no meio da mesa. O nome vai de cabeça
-// para baixo (a face de cima, lisa, fica na mesa).
+// Peças → objetos do gerar3mfVarios: uma placa por peça, no meio da mesa. Nomes e enfeites vão de
+// cabeça para baixo (a face de cima, lisa, fica na mesa).
 export function objetosDoInicial(partes, mesa = [260, 260]) {
   const cores = [...new Set(partes.map((p) => p.cor))];
   return partes.map((p, i) => {
     const geometria = geometriaDaMalha(p);
-    if (p.nome.startsWith("Nome")) geometria.rotateX(Math.PI);
+    if (p.nome.startsWith("Nome") || p.nome.startsWith("Enfeite")) geometria.rotateX(Math.PI);
     const t = posicionarNaOrigem([geometria]);
     return {
       nome: p.nome,
@@ -311,7 +361,7 @@ export function objetosDoInicial(partes, mesa = [260, 260]) {
 
 // Parte do nome que não encosta na letra ficaria no ar: liga cada uma à parte mais próxima com uma
 // ponte, até todas encostarem. As que encostam (mesmo pouco) não ganham ponte: encaixam no seu rebaixo.
-function ligarSoltas(M, guardar, sec, secLetra) {
+function ligarSoltas(M, guardar, sec, secLetra, rotulo = "O nome") {
   const C = M.CrossSection;
   const amostra = (p) => {
     const todos = p.toPolygons().flat();
@@ -337,12 +387,12 @@ function ligarSoltas(M, guardar, sec, secLetra) {
     const ponta = (q) => guardar(guardar(C.circle(1.2, 32)).translate(q));
     sec = guardar(sec.add(guardar(C.hull([ponta(melhor.a), ponta(melhor.b)]))));
   }
-  throw new Error("O nome tem partes demais fora da letra. Mude a posição.");
+  throw new Error(`${rotulo} tem partes demais fora da letra. Mude a posição.`);
 }
 
-// Seção do nome (só o texto): altura do texto = tamanho, centro em (x, y).
+// Seção do nome (só o texto): altura do texto = tamanho, centro em (x, y), girado giro graus.
 export function secaoDoNome(M, guardar, fonte, nome) {
-  return secaoComAltura(M, guardar, fonte, nome.texto, nome.tamanho, nome.x, nome.y);
+  return colocar(guardar, secaoDoTexto(M, guardar, fonte, nome.texto, 100), nome.tamanho, nome.x, nome.y, nome.giro ?? 0);
 }
 
 // Gera as peças: { partes: [{ nome, cor, vertices, triangulos, volume }], caixa, cabe, avisos, opcoes }.
@@ -355,8 +405,9 @@ export function gerarInicial(M, fontes, entrada) {
     s.nomes.forEach((solido, i) => {
       if (solido) partes.push(peca(`Nome ${i + 1}`, o.nomes[i].cor, solido));
     });
+    s.enfeites.forEach((solido, i) => partes.push(peca(`Enfeite ${i + 1}`, o.enfeites[i].cor, solido)));
     if (s.base) partes.push(peca("Base", o.corLetra, s.base));
-    const caixas = [s.letra, ...s.nomes.filter(Boolean)].map((x) => x.boundingBox());
+    const caixas = [s.letra, ...s.nomes.filter(Boolean), ...s.enfeites].map((x) => x.boundingBox());
     const min = [0, 1, 2].map((k) => Math.min(...caixas.map((c) => c.min[k])));
     const max = [0, 1, 2].map((k) => Math.max(...caixas.map((c) => c.max[k])));
     const avisos = [...s.avisos];
@@ -367,6 +418,7 @@ export function gerarInicial(M, fontes, entrada) {
     s.secNomes.forEach((sec, i) => {
       if (sec) camadas.push({ lacos: sec.toPolygons(), cor: o.nomes[i].cor });
     });
+    s.secEnfeites.forEach((sec, i) => camadas.push({ lacos: sec.toPolygons(), cor: o.enfeites[i].cor }));
     // peso: peça grande não sai maciça; conta o volume que o fatiador realmente imprime
     const malhas = partes.map((p) => ({ nome: p.nome, volume: volumeImpresso(p.volume, p.area, o.preenchimento) }));
     return { partes, malhas, camadas, caixa: { min, max }, cabe, furos: s.furos, avisos, opcoes: o };

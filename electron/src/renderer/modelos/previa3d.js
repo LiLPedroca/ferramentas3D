@@ -7,6 +7,7 @@ import { criarRenderizador, mostrarSem3d } from "./webgl.js";
 const PREVIA_SEM_3D = {
   sem3d: true, colorir() {}, mostrarGrade() {}, mostrar() {}, enquadrar() {}, verBase() {}, zoom() {},
   pontoNaPeca: () => null, parteNoPonto: () => null, realcarParte() {}, paraTela: () => null, mmPorPixel: () => 1, modoPintura() {}, nivel: () => 1, aoMudarVista: null,
+  pontoNoPlano: () => null, moverParte() {}, travarGiro() {},
 };
 
 const mm2 = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -258,6 +259,18 @@ export function criarPrevia(container, opcoes = {}) {
         m.rotation.z = angulo;
         m.position.set(cx - (c * cx - s * cy), cy - (s * cx + c * cy), dz);
       }
+    },
+    // ponto [x, y] do plano horizontal de altura z sob o mouse (null se o raio não cruza o plano)
+    pontoNoPlano(clientX, clientY, z) {
+      const r = renderizador.domElement.getBoundingClientRect();
+      if (!r.width) return null;
+      raio.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), camera);
+      const p = new THREE.Vector3();
+      return raio.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), p) ? [p.x, p.y] : null;
+    },
+    // desloca uma parte na tela (arrastar), sem refazer a peça
+    moverParte(indice, dx, dy) {
+      malhas[indice]?.position.set(dx, dy, 0);
     },
     // trava o giro da câmera (enquanto arrasta algo na peça)
     travarGiro(sim) {

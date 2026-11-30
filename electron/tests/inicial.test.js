@@ -5,6 +5,7 @@ import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { gerar3mfVarios } from "../src/renderer/modelos/exportar.js";
 import { comEscopo, carregarManifold } from "../src/renderer/modelos/manifold.js";
+import { FORMAS_ENFEITE, secaoDoEnfeite } from "../src/renderer/modelos/enfeites.js";
 import { FUNDO, REBAIXO, gerarInicial, objetosDoInicial, secaoDoNome, textoDasMedidas, solidosDoInicial, validarOpcoesInicial, volumeImpresso } from "../src/renderer/modelos/inicial.js";
 
 const pastaFontes = join(__dirname, "..", "src", "renderer", "assets", "fontes");
@@ -326,6 +327,75 @@ describe("impressão: folga, material e preenchimento", () => {
     expect(volumeImpresso(1000, 400, 30)).toBeGreaterThan(volumeImpresso(1000, 400, 15));
     const peso = (preenchimento) => gerarInicial(M, fontes, { ...soLetra, inicial: "P", preenchimento }).malhas[0].volume;
     expect(peso(30)).toBeGreaterThan(peso(15));
+  });
+});
+
+describe("enfeites", () => {
+  const enfeite = (extra = {}) => ({ forma: "coracao", tamanho: 50, espessura: 6, x: 0, y: 40, giro: 0, cor: "#e03a3a", ...extra });
+
+  it("as 6 figuras: uma peça só, com a altura pedida", () => {
+    expect(Object.keys(FORMAS_ENFEITE)).toEqual(["coroa", "coracao", "nuvem", "estrela", "flor", "borboleta"]);
+    for (const forma of Object.keys(FORMAS_ENFEITE)) {
+      const [pecas, altura] = comEscopo(M, (guardar) => {
+        const sec = secaoDoEnfeite(M, guardar, { forma, tamanho: 40, x: 0, y: 0, giro: 0 });
+        const b = sec.bounds();
+        return [sec.decompose().map(guardar).length, b.max[1] - b.min[1]];
+      });
+      expect(pecas, forma).toBe(1);
+      expect(altura, forma).toBeCloseTo(40, 1);
+    }
+  });
+
+  it("enfeite vira a peça Enfeite 1, fechada, encaixada 2 mm na letra", () => {
+    const r = gerarInicial(M, fontes, { ...soLetra, inicial: "P", espessura: 20, enfeites: [enfeite()] });
+    const e = peca(r, "Enfeite 1");
+    expect(e.cor).toBe("#e03a3a");
+    expect(conferirFechada(e).ruins).toBe(0);
+    expect(caixaDa(e).min[2]).toBeCloseTo(20 - REBAIXO, 3);
+    expect(r.camadas).toHaveLength(2);
+  });
+
+  it("coroa pode passar de cima da letra, desde que encoste", () => {
+    const r = gerarInicial(M, fontes, { ...soLetra, inicial: "P", enfeites: [enfeite({ forma: "coroa", tamanho: 60, y: 110 })] });
+    expect(r.caixa.max[1]).toBeGreaterThan(110);
+  });
+
+  it("enfeite fora da letra é recusado", () => {
+    expect(() => gerarInicial(M, fontes, { ...soLetra, inicial: "P", enfeites: [enfeite({ x: 140, y: 140 })] })).toThrow(/O enfeite 1 não encosta na letra/);
+  });
+
+  it("enfeite embaixo do nome é recortado (o nome fica inteiro por cima)", () => {
+    const [sobra, inteiro] = comEscopo(M, (guardar) => {
+      const o = validarOpcoesInicial(umNome({}, { montagem: "nenhuma", enfeites: [enfeite({ forma: "nuvem", tamanho: 80, y: -10 })] }));
+      const s = solidosDoInicial(M, guardar, fontes, o);
+      return [guardar(s.secEnfeites[0].intersect(s.secNomes[0])).area(), s.secNomes[0].area()];
+    });
+    expect(sobra).toBeLessThan(0.01);
+    expect(inteiro).toBeGreaterThan(100);
+  });
+
+  it("giro: nome girado 90° fica em pé", () => {
+    const [largura, altura] = comEscopo(M, (guardar) => {
+      const s = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial(umNome({ giro: 90, y: 0 }, { montagem: "nenhuma" })));
+      const b = s.secNomes[0].bounds();
+      return [b.max[0] - b.min[0], b.max[1] - b.min[1]];
+    });
+    expect(altura).toBeGreaterThan(largura * 1.5);
+  });
+
+  it("validação: figura desconhecida, giro fora do limite e mais de 6 enfeites", () => {
+    expect(() => validarOpcoesInicial({ enfeites: [enfeite({ forma: "foguete" })] })).toThrow(/Enfeite 1: figura inválida/);
+    expect(() => validarOpcoesInicial({ enfeites: [enfeite({ giro: 200 })] })).toThrow(/Giro do enfeite 1: use de -180 a 180°/);
+    expect(() => validarOpcoesInicial({ nomes: [{ texto: "Ana", giro: -181 }] })).toThrow(/Giro do nome 1/);
+    expect(() => validarOpcoesInicial({ enfeites: Array(7).fill(enfeite()) })).toThrow(/até 6 enfeites/);
+    expect(validarOpcoesInicial({}).enfeites).toEqual([]);
+  });
+
+  it("3MF: o enfeite sai numa placa própria, virado como o nome", () => {
+    const r = gerarInicial(M, fontes, { ...soLetra, inicial: "P", altura: 120, enfeites: [enfeite({ y: 20 })] });
+    const objetos = objetosDoInicial(r.partes);
+    expect(objetos.map((o) => o.nome)).toEqual(["Letra", "Enfeite 1"]);
+    expect(new Set(objetos.map((o) => o.placa)).size).toBe(2);
   });
 });
 

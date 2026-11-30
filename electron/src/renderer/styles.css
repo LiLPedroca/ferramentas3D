@@ -8101,3 +8101,24 @@ textarea:focus {
 .laser-separar {
   margin-top: 14px;
 }
+
+/* Inicial decorativa: enfeites */
+.in-enfeite {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie-2);
+}
+
+.in-enfeite-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.in-formas button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

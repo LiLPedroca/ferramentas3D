@@ -1179,5 +1179,15 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
 - Seção Impressão: material PLA/PETG (densidade do peso e perfil do 3MF), preenchimento 0–100% (vai em `sparse_infill_density` pelo `projetoDoFatiador(cores, material, { preenchimento })`) e Folga do encaixe 0–1 mm (padrão 0,2; a base continua com 0,2 fixo).
 - Peso com outro preenchimento: a fração do miolo vai de 0,13 (15%) a 1 (100%) em linha reta. Conferido fatiando pela linha de comando SEM --load-settings (o 3MF manda): letra P 200 mm 15% = 113,7 g (tela 108), 30% = 175,3 g (tela 174,1); nome 12,2/13,9 g (tela 12,6/14,4).
 - `enviarModeloAoFatiador` ganhou o parâmetro `densidade` (aviso de falta de filamento no material escolhido).
-- Próximo (pedido do Pedro, autorizado): enfeites como peças separadas (coroa, coração, nuvem, estrela, flor, borboleta) e arrastar na prévia + giro para nome e enfeites (v0.84.0).
+- Enfeites e arrastar: feitos na v0.84.0 (abaixo).
+- Só no PC do Pedro; sem release no GitHub.
+
+## v0.84.0 local (30/11/2026): enfeites e arrastar na Inicial
+
+- `modelos/enfeites.js`: 6 figuras desenhadas por nós (coroa, coração, nuvem, estrela, flor, borboleta) com círculos/polígonos; `colocar()` escala para a altura, gira (graus) e posiciona. Também usado pelo nome (que ganhou giro).
+- `opcoes.enfeites` (até 6): forma, tamanho 10–150, espessura 3–15, x/y, giro −180–180, cor. Cada enfeite é peça separada ("Enfeite N", placa própria, virado como o nome) encaixada no rebaixo, igual ao nome.
+- Ordem de encaixe: nomes primeiro (inteiros), depois enfeites. Peça que passa embaixo de outra é recortada com a folga; pedaço recortado que não encosta na letra é descartado (senão a ponte passaria por cima da outra peça).
+- Tela: seção Enfeites (botão por figura; o enfeite novo vai para o primeiro ponto em que encosta na letra, a coroa no topo), cartão por enfeite com Remover. Arrastar: clique no nome/enfeite na prévia e arraste (raio no plano da face, `pontoNoPlano`/`moverParte` em `previa3d.js`); ao soltar refaz a peça.
+- Conferido: 685+ testes; captura escura/clara; arrasto simulado moveu o nome (0/−10 → 40,5/23); fatiado: Contorno + coroa + coração = 4 placas, sem M600, pesos a <5% (letra 84,2/81,1, nome 25,9/24,6, enfeites 10,7/10,4 e 9,8/9,4 g).
+- Não conferido: impressão real dos enfeites; arrastar com mouse de verdade (só eventos simulados).
 - Só no PC do Pedro; sem release no GitHub.

@@ -654,6 +654,16 @@ export const NOVIDADES = [
     itens: ["Ana Clara vira AC, numa peça só", "PLA ou PETG e o preenchimento vão direto para o fatiador", "Folga do encaixe ajustável (padrão 0,2 mm)", "Letra fina: o nome não ganha mais traço entre as letras"],
     botao: "Abrir a Inicial decorativa",
   },
+  {
+    id: "inicial-enfeites",
+    versao: "0.84.0",
+    tela: "inicial",
+    icone: "inicial",
+    titulo: "Inicial decorativa: enfeites e arrastar",
+    texto: "Coroa, coração, nuvem, estrela, flor e borboleta, cada um na sua cor e encaixado na letra. Arraste o nome e os enfeites direto na prévia.",
+    itens: ["Até 6 enfeites, cada um numa placa", "Giro para o nome e os enfeites", "Enfeite embaixo do nome é recortado sozinho"],
+    botao: "Abrir a Inicial decorativa",
+  },
 ];
 
 // "0.41.0" < "0.42.0"

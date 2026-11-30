@@ -1,11 +1,13 @@
-// Tela da Inicial decorativa com nome: letra grande + 1 ou 2 nomes encaixados, prévia 3D montada.
+// Tela da Inicial decorativa com nome: letra grande + 1 ou 2 nomes e enfeites encaixados, prévia 3D montada.
+// Nomes e enfeites podem ser arrastados na prévia.
 // Cada peça sai numa placa própria do 3MF (sem AMS, sem pausas).
 import { calcularCustoModelo, enviarModeloAoFatiador, salvarModeloComo } from "./modelos-acoes.js";
 import { densidadeDoMaterial } from "./modelos/estimativa.js";
 import { gerar3mfVarios } from "./modelos/exportar.js";
 import { carregarFonte } from "./modelos/fontes.js";
 import { geometriaDaMalha } from "./modelos/geometria.js";
-import { gerarInicial, iniciaisDoNome, objetosDoInicial, PADRAO_INICIAL, textoDasMedidas } from "./modelos/inicial.js";
+import { FORMAS_ENFEITE } from "./modelos/enfeites.js";
+import { ENFEITE_PADRAO, gerarInicial, iniciaisDoNome, LIMITES_INICIAL, MAX_ENFEITES, objetosDoInicial, PADRAO_INICIAL, textoDasMedidas } from "./modelos/inicial.js";
 import { motorDaTela } from "./modelos/manifold.js";
 import { criarPrevia } from "./modelos/previa3d.js";
 import { miniatura } from "./modelos/previa2d.js";
@@ -18,7 +20,15 @@ const numero = (texto) => Number(String(texto).replace(",", "."));
 
 // campo numérico → onde fica nas opções
 const CAMPOS_LETRA = { "in-altura": "altura", "in-espessura": "espessura", "in-borda": "borda", "in-preenchimento": "preenchimento", "in-folga": "folga" };
-const CAMPOS_NOME = { tamanho: "tamanho", esp: "espessura", x: "x", y: "y" };
+const CAMPOS_NOME = { tamanho: "tamanho", esp: "espessura", x: "x", y: "y", giro: "giro" };
+// campos de cada enfeite: [chave, rótulo, unidade]
+const CAMPOS_ENFEITE = [
+  ["tamanho", "Tamanho", "mm"],
+  ["espessura", "Espessura", "mm"],
+  ["x", "Posição X", "mm"],
+  ["y", "Posição Y", "mm"],
+  ["giro", "Giro", "°"],
+];
 
 let opcoes = structuredClone(PADRAO_INICIAL);
 let modelo = null;
@@ -27,6 +37,7 @@ let previa3d = null;
 let projetoAtual = null; // { id, nome } quando veio de Meus modelos
 let temporizador = null;
 let geracao = 0;
+let ultimo = null; // { M, fontes } da última peça gerada (para achar onde pôr um enfeite novo)
 
 const status = (texto, erro = false) => {
   $("in-status").textContent = texto;
@@ -45,15 +56,188 @@ function preencherCampos() {
     const k = i + 1;
     $(`in-texto-${k}`).value = n.texto;
     mostrarFonte($(`in-fonte-${k}`), n.fonte);
-    for (const [sufixo, chave] of Object.entries(CAMPOS_NOME)) $(`in-${sufixo}-${k}`).value = formatar(n[chave]);
+    for (const [sufixo, chave] of Object.entries(CAMPOS_NOME)) $(`in-${sufixo}-${k}`).value = formatar(n[chave] ?? 0);
     marcarPaleta($(`in-paleta-${k}`), n.cor);
   });
   $("in-ligado-2").checked = opcoes.nomes[1].ligado;
   $("in-campos-2").hidden = !opcoes.nomes[1].ligado;
   for (const b of document.querySelectorAll("[data-in-montagem]")) b.setAttribute("aria-pressed", String(b.dataset.inMontagem === opcoes.montagem));
   for (const b of document.querySelectorAll("[data-in-material]")) b.setAttribute("aria-pressed", String(b.dataset.inMaterial === opcoes.material));
+  preencherEnfeites();
   $("in-montagem-ajuda").textContent =
     opcoes.montagem === "empe" ? "Sai uma base com encaixe para a letra ficar em pé." : "Furo atrás da letra para pendurar num parafuso.";
+}
+
+// ---------- Enfeites ----------
+function campoNumero(id, rotulo, unidade) {
+  const label = document.createElement("label");
+  label.className = "campo";
+  const span = document.createElement("span");
+  span.textContent = rotulo;
+  const entrada = document.createElement("div");
+  entrada.className = "entrada";
+  const input = document.createElement("input");
+  input.id = id;
+  input.inputMode = "decimal";
+  const em = document.createElement("em");
+  em.textContent = unidade;
+  entrada.append(input, em);
+  label.append(span, entrada);
+  return label;
+}
+
+// Monta os cartões só quando muda a lista (assim digitar não perde o foco); os valores vêm depois.
+function desenharEnfeites() {
+  const lista = $("in-lista-enfeites");
+  const assinatura = opcoes.enfeites.map((e) => e.forma).join(",");
+  if (lista.dataset.assinatura === assinatura) return;
+  lista.dataset.assinatura = assinatura;
+  lista.replaceChildren(
+    ...opcoes.enfeites.map((e, i) => {
+      const cartao = document.createElement("div");
+      cartao.className = "in-enfeite";
+      const topo = document.createElement("div");
+      topo.className = "in-enfeite-topo";
+      const titulo = document.createElement("strong");
+      titulo.textContent = `${FORMAS_ENFEITE[e.forma].nome} ${i + 1}`;
+      const remover = document.createElement("button");
+      remover.type = "button";
+      remover.className = "botao-texto";
+      remover.textContent = "Remover";
+      remover.addEventListener("click", () => mudar({ enfeites: opcoes.enfeites.filter((_, k) => k !== i) }));
+      topo.append(titulo, remover);
+      const campos = CAMPOS_ENFEITE.map(([chave, rotulo, unidade]) => {
+        const label = campoNumero(`in-enf-${i}-${chave}`, rotulo, unidade);
+        const input = label.querySelector("input");
+        input.addEventListener("input", () => {
+          const v = numero(input.value);
+          if (!Number.isFinite(v)) {
+            invalidar();
+            status("Digite um número.", true);
+            return;
+          }
+          mudarEnfeite(i, { [chave]: v });
+        });
+        input.addEventListener("change", () => {
+          preencherCampos();
+          gerar();
+        });
+        return label;
+      });
+      const linhas = [];
+      for (let k = 0; k < campos.length; k += 2) {
+        const linha = document.createElement("div");
+        linha.className = "linha";
+        linha.append(...campos.slice(k, k + 2));
+        linhas.push(linha);
+      }
+      const paleta = document.createElement("div");
+      paleta.className = "ch-paleta";
+      paleta.id = `in-enf-${i}-paleta`;
+      criarPaleta(paleta, (cor) => {
+        mudarEnfeite(i, { cor }, true);
+      });
+      const rotuloCor = document.createElement("span");
+      rotuloCor.className = "ch-rotulo";
+      rotuloCor.textContent = "Cor";
+      cartao.append(topo, ...linhas, rotuloCor, paleta);
+      return cartao;
+    }),
+  );
+}
+
+function preencherEnfeites() {
+  desenharEnfeites();
+  opcoes.enfeites.forEach((e, i) => {
+    for (const [chave] of CAMPOS_ENFEITE) $(`in-enf-${i}-${chave}`).value = formatar(e[chave]);
+    marcarPaleta($(`in-enf-${i}-paleta`), e.cor);
+  });
+  for (const b of document.querySelectorAll("[data-in-forma]")) b.disabled = opcoes.enfeites.length >= MAX_ENFEITES;
+}
+
+function mudarEnfeite(i, mudancas, imediato = false) {
+  opcoes.enfeites = opcoes.enfeites.map((e, k) => (k === i ? { ...e, ...mudancas } : e));
+  if (imediato) mudar({});
+  else agendar();
+}
+
+// Lugar para um enfeite novo: o primeiro ponto (perto do topo, para a coroa) em que ele encosta na letra.
+function lugarDoEnfeite(forma) {
+  const h = opcoes.altura;
+  const tamanho = Math.round(h * 0.25);
+  const pontos =
+    forma === "coroa"
+      ? [[0, h * 0.5], [0, h * 0.42], [0, h * 0.3]]
+      : [[h * 0.15, h * 0.3], [-h * 0.15, h * 0.3], [h * 0.15, -h * 0.3], [-h * 0.15, -h * 0.3], [0, h * 0.35], [0, 0]];
+  const candidatos = pontos.map(([x, y]) => ({ ...ENFEITE_PADRAO, forma, tamanho, x: Math.round(x), y: Math.round(y) }));
+  if (!ultimo) return candidatos[0];
+  for (const c of candidatos) {
+    try {
+      gerarInicial(ultimo.M, ultimo.fontes, { ...opcoes, enfeites: [...opcoes.enfeites, c] });
+      return c;
+    } catch {
+      // tenta o próximo ponto
+    }
+  }
+  return candidatos[0];
+}
+
+// ---------- Arrastar nome e enfeites na prévia ----------
+// índice da peça na prévia → onde ela fica nas opções
+function alvoDaParte(indice) {
+  const nome = modelo?.partes[indice]?.nome ?? "";
+  let m = nome.match(/^Nome (\d)$/);
+  if (m) return { lista: "nomes", i: Number(m[1]) - 1 };
+  m = nome.match(/^Enfeite (\d+)$/);
+  if (m) return { lista: "enfeites", i: Number(m[1]) - 1 };
+  return null;
+}
+
+function ligarArrastar() {
+  const palco = $("in-3d");
+  let arrasto = null;
+  palco.addEventListener(
+    "pointerdown",
+    (ev) => {
+      if (ev.button !== 0 || !previa3d || !modelo) return;
+      const indice = previa3d.parteNoPonto(ev.clientX, ev.clientY);
+      const alvo = indice === null ? null : alvoDaParte(indice);
+      if (!alvo) return;
+      const inicio = previa3d.pontoNoPlano(ev.clientX, ev.clientY, opcoes.espessura);
+      if (!inicio) return;
+      const item = opcoes[alvo.lista][alvo.i];
+      arrasto = { indice, alvo, inicio, x: item.x, y: item.y, dx: 0, dy: 0, id: ev.pointerId };
+      previa3d.travarGiro(true);
+      try {
+        palco.setPointerCapture(ev.pointerId);
+      } catch {
+        // sem captura: o arrasto segue enquanto o mouse estiver na prévia
+      }
+      ev.preventDefault();
+    },
+    true,
+  );
+  palco.addEventListener("pointermove", (ev) => {
+    if (!arrasto || ev.pointerId !== arrasto.id) return;
+    const p = previa3d.pontoNoPlano(ev.clientX, ev.clientY, opcoes.espessura);
+    if (!p) return;
+    const [min, max] = LIMITES_INICIAL.posicao;
+    arrasto.dx = Math.min(max, Math.max(min, arrasto.x + p[0] - arrasto.inicio[0])) - arrasto.x;
+    arrasto.dy = Math.min(max, Math.max(min, arrasto.y + p[1] - arrasto.inicio[1])) - arrasto.y;
+    previa3d.moverParte(arrasto.indice, arrasto.dx, arrasto.dy);
+  });
+  const soltar = (ev) => {
+    if (!arrasto || ev.pointerId !== arrasto.id) return;
+    const { alvo, x, y, dx, dy } = arrasto;
+    arrasto = null;
+    previa3d.travarGiro(false);
+    if (Math.hypot(dx, dy) < 0.5) return;
+    const novo = { x: Math.round((x + dx) * 2) / 2, y: Math.round((y + dy) * 2) / 2 };
+    if (alvo.lista === "nomes") mudarNome(alvo.i, novo, true);
+    else mudarEnfeite(alvo.i, novo, true);
+  };
+  palco.addEventListener("pointerup", soltar);
+  palco.addEventListener("pointercancel", soltar);
 }
 
 function habilitar(pronto) {
@@ -107,7 +291,9 @@ async function gerar() {
     const usadas = [...new Set([pedido.fonteLetra, ...pedido.nomes.filter((n) => n.ligado && n.texto).map((n) => n.fonte)])];
     const [M, ...lista] = await Promise.all([motorDaTela(), ...usadas.map((id) => carregarFonte(id))]);
     if (minha !== geracao) return;
-    modelo = gerarInicial(M, new Map(usadas.map((id, i) => [id, lista[i]])), pedido);
+    const fontes = new Map(usadas.map((id, i) => [id, lista[i]]));
+    ultimo = { M, fontes };
+    modelo = gerarInicial(M, fontes, pedido);
     partes = partesDaPrevia(modelo);
     previa3d ??= criarPrevia($("in-3d"), { mesa: [260, 260] });
     previa3d.mostrar(partes);
@@ -202,6 +388,13 @@ export function iniciarInicial() {
   for (const b of document.querySelectorAll("[data-in-estilo]")) b.addEventListener("click", () => mudar({ estilo: b.dataset.inEstilo }));
   for (const b of document.querySelectorAll("[data-in-montagem]")) b.addEventListener("click", () => mudar({ montagem: b.dataset.inMontagem }));
   for (const b of document.querySelectorAll("[data-in-material]")) b.addEventListener("click", () => mudar({ material: b.dataset.inMaterial }));
+  for (const b of document.querySelectorAll("[data-in-forma]")) {
+    b.addEventListener("click", () => {
+      if (opcoes.enfeites.length >= MAX_ENFEITES) return;
+      mudar({ enfeites: [...opcoes.enfeites, lugarDoEnfeite(b.dataset.inForma)] });
+    });
+  }
+  ligarArrastar();
   for (const b of document.querySelectorAll("#tela-inicial .ch-abas button")) {
     b.addEventListener("click", () => $(b.dataset.alvo).scrollIntoView({ behavior: "smooth", block: "start" }));
   }
@@ -233,6 +426,7 @@ export function iniciarInicial() {
       ...structuredClone(PADRAO_INICIAL),
       ...salvo,
       nomes: PADRAO_INICIAL.nomes.map((n, i) => ({ ...n, ...(salvo.nomes?.[i] ?? {}) })),
+      enfeites: Array.isArray(salvo.enfeites) ? salvo.enfeites.map((e) => ({ ...ENFEITE_PADRAO, ...e })) : [],
     };
     projetoAtual = { id: p.id, nome: p.nome };
     preencherCampos();

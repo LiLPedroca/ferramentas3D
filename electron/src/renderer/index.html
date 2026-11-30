@@ -1790,6 +1790,7 @@
               <button type="button" data-alvo="in-sec-letra">Letra</button>
               <button type="button" data-alvo="in-sec-nome-1">Nome</button>
               <button type="button" data-alvo="in-sec-nome-2">Nome 2</button>
+              <button type="button" data-alvo="in-sec-enfeites">Enfeites</button>
               <button type="button" data-alvo="in-sec-montagem">Montagem</button>
               <button type="button" data-alvo="in-sec-impressao">Impressão</button>
             </nav>
@@ -1858,6 +1859,10 @@
                     <div class="entrada"><input id="in-y-1" inputmode="decimal" /><em>mm</em></div>
                   </label>
                 </div>
+                <label class="campo">
+                  <span>Giro</span>
+                  <div class="entrada"><input id="in-giro-1" inputmode="decimal" /><em>°</em></div>
+                </label>
                 <span class="ch-rotulo">Cor</span>
                 <div class="ch-paleta" id="in-paleta-1"></div>
               </section>
@@ -1894,9 +1899,27 @@
                       <div class="entrada"><input id="in-y-2" inputmode="decimal" /><em>mm</em></div>
                     </label>
                   </div>
+                  <label class="campo">
+                    <span>Giro</span>
+                    <div class="entrada"><input id="in-giro-2" inputmode="decimal" /><em>°</em></div>
+                  </label>
                   <span class="ch-rotulo">Cor</span>
                   <div class="ch-paleta" id="in-paleta-2"></div>
                 </div>
+              </section>
+
+              <section id="in-sec-enfeites">
+                <h2 class="ch-titulo">Enfeites</h2>
+                <div class="ch-estilos in-formas" role="group" aria-label="Adicionar enfeite">
+                  <button type="button" data-in-forma="coroa">Coroa</button>
+                  <button type="button" data-in-forma="coracao">Coração</button>
+                  <button type="button" data-in-forma="nuvem">Nuvem</button>
+                  <button type="button" data-in-forma="estrela">Estrela</button>
+                  <button type="button" data-in-forma="flor">Flor</button>
+                  <button type="button" data-in-forma="borboleta">Borboleta</button>
+                </div>
+                <p class="ajuda" id="in-enfeites-ajuda">Clique numa figura para pôr na letra. Arraste o nome ou o enfeite na prévia.</p>
+                <div id="in-lista-enfeites"></div>
               </section>
 
               <section id="in-sec-montagem">
