@@ -644,6 +644,16 @@ export const NOVIDADES = [
     itens: ["Sem traço ligando as letras", "Só a parte do nome que fica fora da letra ganha ligação"],
     botao: "Abrir a Inicial decorativa",
   },
+  {
+    id: "inicial-duas-letras",
+    versao: "0.83.0",
+    tela: "inicial",
+    icone: "inicial",
+    titulo: "Inicial decorativa: duas letras e ajustes de impressão",
+    texto: "Nomes compostos ganham as duas iniciais encostadas, e você escolhe material, preenchimento e folga do encaixe.",
+    itens: ["Ana Clara vira AC, numa peça só", "PLA ou PETG e o preenchimento vão direto para o fatiador", "Folga do encaixe ajustável (padrão 0,2 mm)", "Letra fina: o nome não ganha mais traço entre as letras"],
+    botao: "Abrir a Inicial decorativa",
+  },
 ];
 
 // "0.41.0" < "0.42.0"

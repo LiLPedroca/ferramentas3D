@@ -234,7 +234,7 @@ export function origemDaPlaca(indice, total, mesa = [260, 260]) {
 // objetos: [{ nome, partes: [{ nome, cor, geometria, slot }], placa, posicao: [x, y] }]
 // Placas sem nome: o Anycubic Slicer Next fecha sozinho ao abrir um 3MF com plater_name preenchido.
 // As geometrias já começam em (0, 0, 0) (posicionarNaOrigem). pausas: alturas (mm) iguais em todas as placas.
-export function gerar3mfVarios(objetos, { titulo = "Modelos", pausas = [], mesa = [260, 260], material = materialAtual() } = {}) {
+export function gerar3mfVarios(objetos, { titulo = "Modelos", pausas = [], mesa = [260, 260], material = materialAtual(), preenchimento } = {}) {
   const totalPlacas = Math.max(...objetos.map((o) => o.placa)) + 1;
   // materiais: um por cor/slot de parte, na ordem em que aparecem
   const materiais = [];
@@ -298,7 +298,7 @@ export function gerar3mfVarios(objetos, { titulo = "Modelos", pausas = [], mesa 
     ),
     "3D/3dmodel.model": strToU8(modelo),
     "Metadata/model_settings.config": strToU8(`<?xml version="1.0" encoding="UTF-8"?><config>${config.join("")}${placasXml}</config>`),
-    "Metadata/project_settings.config": strToU8(JSON.stringify(projetoDoFatiador(coresDosSlots(todasPartes, slots), material))),
+    "Metadata/project_settings.config": strToU8(JSON.stringify(projetoDoFatiador(coresDosSlots(todasPartes, slots), material, { preenchimento }))),
   };
   if (pausas.length) arquivos["Metadata/custom_gcode_per_layer.xml"] = strToU8(pausasXml(pausas, totalPlacas));
   return zipSync(arquivos);

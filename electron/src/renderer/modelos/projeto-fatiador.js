@@ -26,7 +26,8 @@ export function guardarMaterial(material) {
 }
 
 // cores: uma por filamento (posição 1, 2, 3…), "#rrggbb".
-export function projetoDoFatiador(cores, material = "PLA") {
+// preenchimento (opcional): % do preenchimento esparso; sem ele fica o do perfil (15%).
+export function projetoDoFatiador(cores, material = "PLA", { preenchimento } = {}) {
   const perfil = structuredClone(modelo.base);
   const doMaterial = modelo.materiais[MATERIAIS_IMPRESSAO.includes(material) ? material : "PLA"];
   const n = Math.max(1, cores.length);
@@ -41,5 +42,6 @@ export function projetoDoFatiador(cores, material = "PLA") {
   perfil.flush_volumes_chan_multipliers = Array.from({ length: n }, () => "1");
   perfil.flush_volumes_vector = Array(n * 2).fill("140");
   perfil.flush_volumes_matrix = Array.from({ length: n * n }, (_, k) => (Math.floor(k / n) === k % n ? "0" : "280"));
+  if (Number.isFinite(preenchimento)) perfil.sparse_infill_density = `${preenchimento}%`;
   return perfil;
 }

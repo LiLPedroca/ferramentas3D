@@ -183,7 +183,7 @@ export async function salvarModeloComo(extensao, partes, nome, montar3mf) {
   );
 }
 
-export async function enviarModeloAoFatiador(partes, nome, montar3mf) {
+export async function enviarModeloAoFatiador(partes, nome, montar3mf, densidade = densidadeDoModelo()) {
   if (!partes) return;
   const escolhido = await pedirNomeArquivo(nome);
   if (!escolhido) return;
@@ -191,7 +191,7 @@ export async function enviarModeloAoFatiador(partes, nome, montar3mf) {
   const arquivo = await (montar3mf ? montar3mf(final) : { bytes: gerar3mf(await comSlotsDaImpressora(partes), { titulo: final }) });
   if (!arquivo) return;
   await abrirNoFatiador(marcar3mf(arquivo.bytes, final), final, "3mf");
-  const falta = await faltaDeFilamento(partes);
+  const falta = await faltaDeFilamento(partes, densidade);
   const aviso = [arquivo.aviso?.trim(), falta].filter(Boolean).join(" ");
   if (aviso) mostrarAviso(aviso, { duracao: falta ? 8000 : 2600 });
 }

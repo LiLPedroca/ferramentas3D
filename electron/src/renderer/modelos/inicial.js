@@ -5,10 +5,11 @@ import { HEX } from "./cores-prontas.js";
 import { pesoCurto } from "./estimativa.js";
 import { geometriaDaMalha, posicionarNaOrigem } from "./geometria.js";
 import { comEscopo, malhaDoSolido, unirIlhas } from "./manifold.js";
+import { MATERIAIS_IMPRESSAO } from "./projeto-fatiador.js";
 
 export const REBAIXO = 2; // mm que o nome entra na letra
 export const FUNDO = 4; // mm do fundo fino do estilo Contorno
-export const FOLGA = 0.2; // mm de folga total do encaixe (deslizante)
+export const FOLGA = 0.2; // mm de folga total do encaixe (deslizante): padrão do campo "Folga do encaixe" e folga da base
 export const MAXIMO = 250; // mm: limite em X e Y para caber na Kobra X (mesa de 260 mm)
 
 export const ESTILOS_LETRA = ["solido", "contorno"];
@@ -25,6 +26,9 @@ export const PADRAO_INICIAL = {
   borda: 8,
   corLetra: HEX.azul,
   montagem: "pendurar",
+  folga: FOLGA,
+  material: "PLA",
+  preenchimento: 15,
   nomes: [
     { ...NOME_PADRAO, texto: "Pedro" },
     { ...NOME_PADRAO, tamanho: 40, y: -60, ligado: false },
@@ -38,6 +42,8 @@ export const LIMITES_INICIAL = {
   tamanho: [15, 150],
   espessuraNome: [3, 15],
   posicao: [-150, 150],
+  folga: [0, 1],
+  preenchimento: [0, 100],
 };
 
 const COR = /^#[0-9a-f]{6}$/i;
@@ -46,6 +52,13 @@ const fmt = (n) => n.toLocaleString("pt-BR");
 function numero(valor, nome, [min, max]) {
   const n = Number(valor);
   if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${nome}: use de ${fmt(min)} a ${fmt(max)} mm.`);
+  return n;
+}
+
+function porcento(valor) {
+  const n = Number(valor);
+  const [min, max] = LIMITES_INICIAL.preenchimento;
+  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`Preenchimento: use de ${min} a ${max}%.`);
   return n;
 }
 
@@ -66,17 +79,25 @@ function validarNome(entrada, padrao, i) {
   };
 }
 
+// "Ana Clara" → AC, "Maria da Silva" → MS, "Pedro" → P (no máximo duas; de/da/do/dos/das/e não contam)
+const LIGACOES = new Set(["de", "da", "do", "dos", "das", "e"]);
+export function iniciaisDoNome(texto) {
+  const palavras = String(texto ?? "").normalize("NFC").trim().split(/\s+/).filter((p) => p && !LIGACOES.has(p.toLocaleLowerCase("pt-BR")));
+  return palavras.slice(0, 2).map((p) => [...p][0]);
+}
+
 export function validarOpcoesInicial(entrada = {}) {
   const e = { ...PADRAO_INICIAL, ...entrada };
   const nomes = [0, 1].map((i) => validarNome(entrada.nomes?.[i], PADRAO_INICIAL.nomes[i], i));
-  let inicial = [...String(e.inicial ?? "").trim()];
-  if (inicial.length > 1) throw new Error("Inicial: use uma letra só.");
-  if (!inicial.length) inicial = [...nomes[0].texto].slice(0, 1);
+  let inicial = [...String(e.inicial ?? "").normalize("NFC").replace(/\s+/g, "")];
+  if (inicial.length > 2) throw new Error("Inicial: use uma ou duas letras.");
+  if (!inicial.length) inicial = iniciaisDoNome(nomes[0].texto);
   if (!inicial.length) throw new Error("Inicial: digite uma letra ou um nome.");
   if (!ESTILOS_LETRA.includes(e.estilo)) throw new Error("Estilo da letra inválido.");
   if (!MONTAGENS.includes(e.montagem)) throw new Error("Montagem inválida.");
+  if (!MATERIAIS_IMPRESSAO.includes(e.material)) throw new Error("Material inválido: use PLA ou PETG.");
   return {
-    inicial: inicial[0].toLocaleUpperCase("pt-BR"),
+    inicial: inicial.join("").toLocaleUpperCase("pt-BR"),
     estilo: e.estilo,
     fonteLetra: String(e.fonteLetra || PADRAO_INICIAL.fonteLetra),
     altura: numero(e.altura, "Altura da letra", LIMITES_INICIAL.altura),
@@ -84,6 +105,9 @@ export function validarOpcoesInicial(entrada = {}) {
     borda: numero(e.borda, "Borda", LIMITES_INICIAL.borda),
     corLetra: COR.test(e.corLetra) ? e.corLetra : PADRAO_INICIAL.corLetra,
     montagem: e.montagem,
+    folga: numero(e.folga, "Folga do encaixe", LIMITES_INICIAL.folga),
+    material: e.material,
+    preenchimento: porcento(e.preenchimento),
     nomes,
   };
 }
@@ -96,7 +120,10 @@ function fonteDe(fontes, id) {
 
 // Seção do texto com a altura pedida, centrada em (cx, cy).
 function secaoComAltura(M, guardar, fonte, texto, altura, cx = 0, cy = 0) {
-  const s = secaoDoTexto(M, guardar, fonte, texto, 100);
+  return escalar(guardar, secaoDoTexto(M, guardar, fonte, texto, 100), altura, cx, cy);
+}
+
+function escalar(guardar, s, altura, cx = 0, cy = 0) {
   const b = s.bounds();
   const k = altura / (b.max[1] - b.min[1]);
   const e = guardar(s.scale([k, k]));
@@ -104,10 +131,29 @@ function secaoComAltura(M, guardar, fonte, texto, altura, cx = 0, cy = 0) {
   return guardar(e.translate([cx - (eb.min[0] + eb.max[0]) / 2, cy - (eb.min[1] + eb.max[1]) / 2]));
 }
 
-// Seção da letra com a altura pedida, centrada em (0, 0).
+// Duas iniciais encostadas: a segunda vem para a esquerda até entrar um pouco na primeira
+// (uma faixa de uns 6% da altura), sem passar de 40% da largura dela.
+function duasLetras(M, guardar, fonte, [a, b]) {
+  const s1 = secaoDoTexto(M, guardar, fonte, a, 100);
+  const s2 = secaoDoTexto(M, guardar, fonte, b, 100);
+  const b1 = s1.bounds();
+  const b2 = s2.bounds();
+  const altura = Math.max(b1.max[1], b2.max[1]) - Math.min(b1.min[1], b2.min[1]);
+  const alvo = 0.004 * altura * altura;
+  const passo = altura * 0.01;
+  const inicio = b1.max[0] - b2.min[0];
+  const limite = inicio - 0.4 * (b2.max[0] - b2.min[0]);
+  let dx = inicio;
+  while (dx > limite && guardar(s1.intersect(guardar(s2.translate([dx, 0])))).area() < alvo) dx -= passo;
+  return guardar(s1.add(guardar(s2.translate([dx, 0]))));
+}
+
+// Seção da letra (ou das duas iniciais) com a altura pedida, centrada em (0, 0).
 // Acentos (É, Ã) viram uma peça só com a letra, ligados por pontes.
 export function secaoDaLetra(M, guardar, fonte, o) {
-  return unirIlhas(M, guardar, secaoComAltura(M, guardar, fonte, o.inicial, o.altura), 2.4);
+  const letras = [...o.inicial];
+  const sec = letras.length === 2 ? escalar(guardar, duasLetras(M, guardar, fonte, letras), o.altura) : secaoComAltura(M, guardar, fonte, o.inicial, o.altura);
+  return unirIlhas(M, guardar, sec, 2.4);
 }
 
 const extrudar = (guardar, secao, de, ate) => guardar(guardar(secao.extrude(ate - de)).translate([0, 0, de]));
@@ -151,17 +197,17 @@ export function solidosDoInicial(M, guardar, fontes, o) {
   const apoio = o.espessura - REBAIXO;
   o.nomes.forEach((n, i) => {
     if (!n.ligado || !n.texto) return;
-    // letras soltas apoiadas na letra ficam soltas (cada uma no seu encaixe); só as que ficam fora ganham ponte
+    // partes do nome que encostam na letra ficam soltas (cada uma no seu encaixe); só as que não encostam ganham ponte
     const sec = ligarSoltas(M, guardar, secaoDoNome(M, guardar, fonteDe(fontes, n.fonte), n), secLetra);
     const encosta = guardar(sec.intersect(secLetra));
     if (encosta.area() < 1) throw new Error(`O nome ${i + 1} não encosta na letra. Mude a posição.`);
     if (encosta.area() < 0.3 * sec.area()) avisos.push(`O nome ${i + 1} encosta pouco na letra: use cola.`);
-    letra = guardar(letra.subtract(extrudar(guardar, guardar(encosta.offset(FOLGA / 2, "Round", 2, 32)), apoio, o.espessura + 1)));
+    letra = guardar(letra.subtract(extrudar(guardar, guardar(encosta.offset(o.folga / 2, "Round", 2, 32)), apoio, o.espessura + 1)));
     let solido = extrudar(guardar, sec, apoio, apoio + n.espessura);
     if (contorno) {
       let livre = miolo;
       if (calcos) livre = guardar(miolo.subtract(calcos));
-      const dentro = guardar(guardar(sec.intersect(livre)).offset(-FOLGA / 2, "Round", 2, 32));
+      const dentro = guardar(guardar(sec.intersect(livre)).offset(-o.folga / 2, "Round", 2, 32));
       if (dentro.area() > 1) solido = guardar(solido.add(extrudar(guardar, dentro, FUNDO, apoio + 0.01)));
     }
     nomes[i] = solido;
@@ -183,11 +229,13 @@ export function textoDasMedidas(modelo, densidade) {
 // Volume (mm³) que o fatiador imprime: casca (paredes, topo e fundo) maciça e o miolo com o
 // preenchimento. Valores ajustados ao Anycubic Slicer Next (0.20mm Standard da Kobra X, 2 paredes,
 // 15% de preenchimento): letra, nomes e base ficam a ±5% do peso que o fatiador mostra.
+// Outro preenchimento: a fração do miolo vai em linha reta de 0,13 (15%) até 1 (100%, maciça).
 export const CASCA = 0.75;
 export const PREENCHIMENTO = 0.13;
-export function volumeImpresso(volume, area) {
+export function volumeImpresso(volume, area, preenchimento = 15) {
   const casca = Math.min(volume, area * CASCA);
-  return casca + (volume - casca) * PREENCHIMENTO;
+  const fracao = Math.min(1, Math.max(0, PREENCHIMENTO + ((preenchimento - 15) * (1 - PREENCHIMENTO)) / 85));
+  return casca + (volume - casca) * fracao;
 }
 
 // ---------- Furo de fechadura ----------
@@ -261,8 +309,8 @@ export function objetosDoInicial(partes, mesa = [260, 260]) {
   });
 }
 
-// Partes do nome com menos da metade sobre a letra ficariam no ar: liga cada uma à parte mais
-// próxima com uma ponte, até todas se apoiarem. As apoiadas não ganham ponte (ela apareceria na face).
+// Parte do nome que não encosta na letra ficaria no ar: liga cada uma à parte mais próxima com uma
+// ponte, até todas encostarem. As que encostam (mesmo pouco) não ganham ponte: encaixam no seu rebaixo.
 function ligarSoltas(M, guardar, sec, secLetra) {
   const C = M.CrossSection;
   const amostra = (p) => {
@@ -273,7 +321,7 @@ function ligarSoltas(M, guardar, sec, secLetra) {
   for (let passada = 0; passada < 60; passada++) {
     const partes = sec.decompose().map(guardar);
     if (partes.length <= 1) return sec;
-    const i = partes.findIndex((p) => guardar(p.intersect(secLetra)).area() < 0.5 * p.area());
+    const i = partes.findIndex((p) => guardar(p.intersect(secLetra)).area() < 1);
     if (i < 0) return sec;
     const deI = amostra(partes[i]);
     let melhor = null;
@@ -320,7 +368,7 @@ export function gerarInicial(M, fontes, entrada) {
       if (sec) camadas.push({ lacos: sec.toPolygons(), cor: o.nomes[i].cor });
     });
     // peso: peça grande não sai maciça; conta o volume que o fatiador realmente imprime
-    const malhas = partes.map((p) => ({ nome: p.nome, volume: volumeImpresso(p.volume, p.area) }));
+    const malhas = partes.map((p) => ({ nome: p.nome, volume: volumeImpresso(p.volume, p.area, o.preenchimento) }));
     return { partes, malhas, camadas, caixa: { min, max }, cabe, furos: s.furos, avisos, opcoes: o };
   });
 }

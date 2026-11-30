@@ -25,6 +25,11 @@ describe("Projeto completo do Anycubic (cores certas no fatiador)", () => {
     expect(Object.keys(p).length).toBeGreaterThan(500);
   });
 
+  it("preenchimento escolhido vai para o projeto; sem escolha fica o do perfil (15%)", () => {
+    expect(projetoDoFatiador(["#000000"], "PLA", { preenchimento: 30 }).sparse_infill_density).toBe("30%");
+    expect(projetoDoFatiador(["#000000"], "PLA").sparse_infill_density).toBe("15%");
+  });
+
   it("PETG troca o perfil e a temperatura do filamento", () => {
     const pla = projetoDoFatiador(["#000000"], "PLA");
     const petg = projetoDoFatiador(["#000000"], "PETG");

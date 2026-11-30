@@ -1,10 +1,11 @@
 // Tela da Inicial decorativa com nome: letra grande + 1 ou 2 nomes encaixados, prévia 3D montada.
 // Cada peça sai numa placa própria do 3MF (sem AMS, sem pausas).
-import { calcularCustoModelo, densidadeDoModelo, enviarModeloAoFatiador, salvarModeloComo } from "./modelos-acoes.js";
+import { calcularCustoModelo, enviarModeloAoFatiador, salvarModeloComo } from "./modelos-acoes.js";
+import { densidadeDoMaterial } from "./modelos/estimativa.js";
 import { gerar3mfVarios } from "./modelos/exportar.js";
 import { carregarFonte } from "./modelos/fontes.js";
 import { geometriaDaMalha } from "./modelos/geometria.js";
-import { gerarInicial, objetosDoInicial, PADRAO_INICIAL, textoDasMedidas } from "./modelos/inicial.js";
+import { gerarInicial, iniciaisDoNome, objetosDoInicial, PADRAO_INICIAL, textoDasMedidas } from "./modelos/inicial.js";
 import { motorDaTela } from "./modelos/manifold.js";
 import { criarPrevia } from "./modelos/previa3d.js";
 import { miniatura } from "./modelos/previa2d.js";
@@ -16,7 +17,7 @@ const formatar = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 const numero = (texto) => Number(String(texto).replace(",", "."));
 
 // campo numérico → onde fica nas opções
-const CAMPOS_LETRA = { "in-altura": "altura", "in-espessura": "espessura", "in-borda": "borda" };
+const CAMPOS_LETRA = { "in-altura": "altura", "in-espessura": "espessura", "in-borda": "borda", "in-preenchimento": "preenchimento", "in-folga": "folga" };
 const CAMPOS_NOME = { tamanho: "tamanho", esp: "espessura", x: "x", y: "y" };
 
 let opcoes = structuredClone(PADRAO_INICIAL);
@@ -34,7 +35,7 @@ const status = (texto, erro = false) => {
 
 function preencherCampos() {
   $("in-inicial").value = opcoes.inicial;
-  $("in-inicial").placeholder = [...(opcoes.nomes[0].texto || "")][0]?.toLocaleUpperCase("pt-BR") ?? "";
+  $("in-inicial").placeholder = iniciaisDoNome(opcoes.nomes[0].texto).join("").toLocaleUpperCase("pt-BR");
   mostrarFonte($("in-fonte-letra"), opcoes.fonteLetra);
   for (const [id, chave] of Object.entries(CAMPOS_LETRA)) $(id).value = formatar(opcoes[chave]);
   for (const b of document.querySelectorAll("[data-in-estilo]")) b.setAttribute("aria-pressed", String(b.dataset.inEstilo === opcoes.estilo));
@@ -50,6 +51,7 @@ function preencherCampos() {
   $("in-ligado-2").checked = opcoes.nomes[1].ligado;
   $("in-campos-2").hidden = !opcoes.nomes[1].ligado;
   for (const b of document.querySelectorAll("[data-in-montagem]")) b.setAttribute("aria-pressed", String(b.dataset.inMontagem === opcoes.montagem));
+  for (const b of document.querySelectorAll("[data-in-material]")) b.setAttribute("aria-pressed", String(b.dataset.inMaterial === opcoes.material));
   $("in-montagem-ajuda").textContent =
     opcoes.montagem === "empe" ? "Sai uma base com encaixe para a letra ficar em pé." : "Furo atrás da letra para pendurar num parafuso.";
 }
@@ -109,7 +111,7 @@ async function gerar() {
     partes = partesDaPrevia(modelo);
     previa3d ??= criarPrevia($("in-3d"), { mesa: [260, 260] });
     previa3d.mostrar(partes);
-    $("in-medidas").textContent = textoDasMedidas(modelo, densidadeDoModelo());
+    $("in-medidas").textContent = textoDasMedidas(modelo, densidade());
     status(modelo.avisos.join(" ") || "Peça pronta. Confira a prévia antes de exportar.", !modelo.cabe);
     habilitar(modelo.cabe);
   } catch (erro) {
@@ -135,7 +137,11 @@ function partesDeImpressao() {
   });
 }
 
-const arquivo3mf = async (titulo) => ({ bytes: gerar3mfVarios(objetosDoInicial(modelo.partes), { titulo }), aviso: "" });
+const densidade = () => densidadeDoMaterial(modelo?.opcoes.material ?? opcoes.material);
+const arquivo3mf = async (titulo) => ({
+  bytes: gerar3mfVarios(objetosDoInicial(modelo.partes), { titulo, material: modelo.opcoes.material, preenchimento: modelo.opcoes.preenchimento }),
+  aviso: "",
+});
 
 export function iniciarInicial() {
   criarPaleta($("in-paleta-letra"), (cor) => mudar({ corLetra: cor }));
@@ -144,7 +150,7 @@ export function iniciarInicial() {
     criarPaleta($(`in-paleta-${k}`), (cor) => mudarNome(i, { cor }, true));
     $(`in-texto-${k}`).addEventListener("input", () => {
       mudarNome(i, { texto: $(`in-texto-${k}`).value });
-      if (i === 0) $("in-inicial").placeholder = [...$("in-texto-1").value.trim()][0]?.toLocaleUpperCase("pt-BR") ?? "";
+      if (i === 0) $("in-inicial").placeholder = iniciaisDoNome($("in-texto-1").value).join("").toLocaleUpperCase("pt-BR");
     });
     $(`in-fonte-${k}`).addEventListener("click", async () => {
       const id = await escolherFonte(opcoes.nomes[i].fonte);
@@ -195,6 +201,7 @@ export function iniciarInicial() {
   }
   for (const b of document.querySelectorAll("[data-in-estilo]")) b.addEventListener("click", () => mudar({ estilo: b.dataset.inEstilo }));
   for (const b of document.querySelectorAll("[data-in-montagem]")) b.addEventListener("click", () => mudar({ montagem: b.dataset.inMontagem }));
+  for (const b of document.querySelectorAll("[data-in-material]")) b.addEventListener("click", () => mudar({ material: b.dataset.inMaterial }));
   for (const b of document.querySelectorAll("#tela-inicial .ch-abas button")) {
     b.addEventListener("click", () => $(b.dataset.alvo).scrollIntoView({ behavior: "smooth", block: "start" }));
   }
@@ -205,8 +212,8 @@ export function iniciarInicial() {
 
   $("in-3mf").addEventListener("click", () => modelo && salvarModeloComo("3mf", partesDeImpressao(), nomeArquivo(), arquivo3mf));
   $("in-stl").addEventListener("click", () => modelo && salvarModeloComo("stl", partesDeImpressao(), nomeArquivo()));
-  $("in-fatiador").addEventListener("click", () => modelo && enviarModeloAoFatiador(partesDeImpressao(), nomeArquivo(), arquivo3mf));
-  $("in-custo").addEventListener("click", () => modelo && calcularCustoModelo(modelo, nomeArquivo()));
+  $("in-fatiador").addEventListener("click", () => modelo && enviarModeloAoFatiador(partesDeImpressao(), nomeArquivo(), arquivo3mf, densidade()));
+  $("in-custo").addEventListener("click", () => modelo && calcularCustoModelo(modelo, nomeArquivo(), densidade()));
   $("in-salvar-modelo").addEventListener("click", async () => {
     if (!modelo) return;
     const r = await salvarEmMeusModelos({

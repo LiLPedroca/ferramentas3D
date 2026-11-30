@@ -1171,3 +1171,13 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
 - v0.82.2: `ligarSoltas` (em `modelos/inicial.js`) só liga as partes do nome com menos da metade sobre a letra (ficariam no ar). As apoiadas saem soltas, inclusive o pingo do i, e cada uma encaixa no seu rebaixo. Pedro aprovou o nome em várias peças.
 - Testes: "letras apoiadas na letra ficam soltas" e "parte do nome fora da letra é ligada ao resto". Suíte: 666.
 - Só no PC do Pedro; sem release no GitHub.
+
+## v0.83.0 local (30/11/2026): Inicial com duas letras e ajustes de impressão
+
+- Ponte do nome: só para a parte que não encosta em nada da letra (área de contato < 1 mm²). Antes era "menos da metade sobre a letra", o que ainda ligava o nome com letra fina (Sacramento).
+- Duas iniciais: o campo aceita 1 ou 2 letras; vazio, usa `iniciaisDoNome` ("Ana Clara" → AC; de/da/do/dos/das/e não contam). `duasLetras` aproxima a segunda até entrar ~0,4% da altura² na primeira (máx. 40% da largura dela): uma peça só. Acento digitado em 2 códigos agora passa (NFC).
+- Seção Impressão: material PLA/PETG (densidade do peso e perfil do 3MF), preenchimento 0–100% (vai em `sparse_infill_density` pelo `projetoDoFatiador(cores, material, { preenchimento })`) e Folga do encaixe 0–1 mm (padrão 0,2; a base continua com 0,2 fixo).
+- Peso com outro preenchimento: a fração do miolo vai de 0,13 (15%) a 1 (100%) em linha reta. Conferido fatiando pela linha de comando SEM --load-settings (o 3MF manda): letra P 200 mm 15% = 113,7 g (tela 108), 30% = 175,3 g (tela 174,1); nome 12,2/13,9 g (tela 12,6/14,4).
+- `enviarModeloAoFatiador` ganhou o parâmetro `densidade` (aviso de falta de filamento no material escolhido).
+- Próximo (pedido do Pedro, autorizado): enfeites como peças separadas (coroa, coração, nuvem, estrela, flor, borboleta) e arrastar na prévia + giro para nome e enfeites (v0.84.0).
+- Só no PC do Pedro; sem release no GitHub.

@@ -5,11 +5,11 @@ import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { gerar3mfVarios } from "../src/renderer/modelos/exportar.js";
 import { comEscopo, carregarManifold } from "../src/renderer/modelos/manifold.js";
-import { FUNDO, REBAIXO, gerarInicial, objetosDoInicial, textoDasMedidas, solidosDoInicial, validarOpcoesInicial } from "../src/renderer/modelos/inicial.js";
+import { FUNDO, REBAIXO, gerarInicial, objetosDoInicial, secaoDoNome, textoDasMedidas, solidosDoInicial, validarOpcoesInicial, volumeImpresso } from "../src/renderer/modelos/inicial.js";
 
 const pastaFontes = join(__dirname, "..", "src", "renderer", "assets", "fontes");
 const fontes = new Map();
-for (const nome of ["LilitaOne", "Pacifico", "Fredoka"]) {
+for (const nome of ["LilitaOne", "Pacifico", "Fredoka", "Sacramento"]) {
   const b = readFileSync(join(pastaFontes, `${nome}-Regular.ttf`));
   fontes.set(nome, opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)));
 }
@@ -63,11 +63,40 @@ describe("validação", () => {
   it("inicial minúscula vira maiúscula", () => {
     expect(validarOpcoesInicial({ inicial: "p" }).inicial).toBe("P");
   });
-  it("inicial com mais de um caractere é recusada", () => {
-    expect(() => validarOpcoesInicial({ inicial: "AB" })).toThrow(/Inicial/);
-  });
   it("altura fora do limite é recusada", () => {
     expect(() => validarOpcoesInicial({ altura: 260 })).toThrow(/Altura da letra/);
+  });
+});
+
+describe("duas iniciais", () => {
+  it("aceita duas letras e põe em maiúscula", () => {
+    expect(validarOpcoesInicial({ inicial: "ac" }).inicial).toBe("AC");
+  });
+  it("três letras são recusadas", () => {
+    expect(() => validarOpcoesInicial({ inicial: "ABC" })).toThrow(/Inicial: use uma ou duas letras/);
+  });
+  it("vazia: nome composto dá as duas iniciais, nome simples dá uma", () => {
+    expect(validarOpcoesInicial({ inicial: "", nomes: [{ texto: "ana clara" }] }).inicial).toBe("AC");
+    expect(validarOpcoesInicial({ inicial: "", nomes: [{ texto: "Pedro" }] }).inicial).toBe("P");
+  });
+  it("as duas letras ficam encostadas, numa peça só, com a altura pedida", () => {
+    const [pecas, largura, larguraA, sobre] = comEscopo(M, (guardar) => {
+      const umaSo = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial({ ...soLetra, inicial: "A", montagem: "nenhuma" }));
+      const s = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial({ ...soLetra, inicial: "AC", montagem: "nenhuma" }));
+      const b = s.secLetra.bounds();
+      const a = umaSo.secLetra.bounds();
+      return [s.secLetra.decompose().map(guardar).length, b.max[0] - b.min[0], a.max[0] - a.min[0], b.max[1] - b.min[1]];
+    });
+    expect(pecas).toBe(1);
+    expect(largura).toBeGreaterThan(larguraA * 1.4);
+    expect(largura).toBeLessThan(larguraA * 2.1);
+    expect(sobre).toBeCloseTo(200, 0);
+  });
+  it("duas letras: malha fechada no Sólido e no Contorno", () => {
+    for (const estilo of ["solido", "contorno"]) {
+      const r = gerarInicial(M, fontes, { ...soLetra, inicial: "AC", estilo, altura: 120 });
+      expect(conferirFechada(peca(r, "Letra")).ruins).toBe(0);
+    }
   });
 });
 
@@ -115,12 +144,21 @@ describe("nomes", () => {
     expect(volume).toBeCloseTo(esperado, 0); // só o texto, nenhuma ponte
   });
 
+  it("letra fina (Sacramento): partes que encostam pouco também ficam soltas, sem ponte", () => {
+    const [pecas, volume, esperado] = comEscopo(M, (guardar) => {
+      const s = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial(umNome({}, { fonteLetra: "Sacramento", montagem: "nenhuma" })));
+      return [s.nomes[0].decompose().map(guardar).length, s.nomes[0].volume(), s.secNomes[0].area() * 6];
+    });
+    expect(pecas).toBeGreaterThan(1);
+    expect(volume).toBeCloseTo(esperado, 0);
+  });
+
   it("parte do nome fora da letra é ligada ao resto (nada fica solto no ar)", () => {
     const { foraAntes, soltas } = comEscopo(M, (guardar) => {
-      const o = validarOpcoesInicial(umNome({ texto: "Ana", fonte: "Fredoka", tamanho: 40, x: 95, y: 0 }, { montagem: "nenhuma" }));
+      const o = validarOpcoesInicial(umNome({ texto: "I I I", fonte: "Fredoka", tamanho: 40, x: 80, y: 0 }, { montagem: "nenhuma" }));
       const s = solidosDoInicial(M, guardar, fontes, o);
       const sobre = (sec) => guardar(sec.intersect(s.secLetra)).area();
-      const foraAntes = s.secNomes[0].decompose().map(guardar).filter((p) => sobre(p) < 0.5 * p.area()).length;
+      const foraAntes = secaoDoNome(M, guardar, fontes.get("Fredoka"), o.nomes[0]).decompose().map(guardar).filter((p) => sobre(p) < 1).length;
       const pecas = s.nomes[0].decompose().map(guardar).map((p) => guardar(p.slice(o.espessura - REBAIXO + 1)));
       return { foraAntes, soltas: pecas.filter((p) => sobre(p) < 1).length };
     });
@@ -253,6 +291,41 @@ describe("miniatura", () => {
     expect(r.camadas[0].cor).toBe("#2463d8");
     expect(r.camadas[1].cor).toBe("#f4f4f4");
     expect(r.camadas[0].lacos.length).toBeGreaterThan(0);
+  });
+});
+
+describe("impressão: folga, material e preenchimento", () => {
+  it("padrões: folga 0,2 mm, PLA e 15% de preenchimento", () => {
+    const o = validarOpcoesInicial({});
+    expect([o.folga, o.material, o.preenchimento]).toEqual([0.2, "PLA", 15]);
+  });
+  it("valores fora do limite são recusados", () => {
+    expect(() => validarOpcoesInicial({ folga: 1.5 })).toThrow(/Folga do encaixe: use de 0 a 1 mm/);
+    expect(() => validarOpcoesInicial({ preenchimento: 120 })).toThrow(/Preenchimento: use de 0 a 100%/);
+    expect(() => validarOpcoesInicial({ material: "ABS" })).toThrow(/Material/);
+  });
+  it("3MF leva o material e o preenchimento escolhidos", () => {
+    const r = gerarInicial(M, fontes, { ...soLetra, inicial: "P", altura: 80, material: "PETG", preenchimento: 30 });
+    const zip = unzipSync(gerar3mfVarios(objetosDoInicial(r.partes), { titulo: "t", material: r.opcoes.material, preenchimento: r.opcoes.preenchimento }));
+    const projeto = JSON.parse(strFromU8(zip["Metadata/project_settings.config"]));
+    expect(projeto.sparse_infill_density).toBe("30%");
+    expect(projeto.filament_type[0]).toBe("PETG");
+  });
+
+  it("folga maior abre um rebaixo maior na letra", () => {
+    const rebaixo = (folga) =>
+      comEscopo(M, (guardar) => {
+        const s = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial(umNome({}, { folga, montagem: "nenhuma" })));
+        return guardar(s.letra.slice(1)).area() - guardar(s.letra.slice(20 - REBAIXO / 2)).area();
+      });
+    expect(rebaixo(1)).toBeGreaterThan(rebaixo(0.2) * 1.05);
+  });
+  it("preenchimento: 15% como antes, 100% é a peça maciça, mais % pesa mais", () => {
+    expect(volumeImpresso(1000, 400, 15)).toBeCloseTo(volumeImpresso(1000, 400), 6);
+    expect(volumeImpresso(1000, 400, 100)).toBeCloseTo(1000, 6);
+    expect(volumeImpresso(1000, 400, 30)).toBeGreaterThan(volumeImpresso(1000, 400, 15));
+    const peso = (preenchimento) => gerarInicial(M, fontes, { ...soLetra, inicial: "P", preenchimento }).malhas[0].volume;
+    expect(peso(30)).toBeGreaterThan(peso(15));
   });
 });
 

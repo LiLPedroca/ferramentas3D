@@ -1791,6 +1791,7 @@
               <button type="button" data-alvo="in-sec-nome-1">Nome</button>
               <button type="button" data-alvo="in-sec-nome-2">Nome 2</button>
               <button type="button" data-alvo="in-sec-montagem">Montagem</button>
+              <button type="button" data-alvo="in-sec-impressao">Impressão</button>
             </nav>
             <div class="ch-rolagem">
               <section id="in-sec-letra">
@@ -1798,7 +1799,7 @@
                 <div class="linha">
                   <label class="campo">
                     <span>Inicial</span>
-                    <div class="entrada"><input id="in-inicial" maxlength="2" autocomplete="off" /></div>
+                    <div class="entrada"><input id="in-inicial" maxlength="2" autocomplete="off" title="Uma ou duas letras" /></div>
                   </label>
                   <div class="campo">
                     <span>Fonte</span>
@@ -1905,6 +1906,25 @@
                   <button type="button" data-in-montagem="empe">Em pé</button>
                 </div>
                 <p class="ajuda" id="in-montagem-ajuda"></p>
+              </section>
+
+              <section id="in-sec-impressao">
+                <h2 class="ch-titulo">Impressão</h2>
+                <div class="ch-estilos" role="group" aria-label="Material">
+                  <button type="button" data-in-material="PLA">PLA</button>
+                  <button type="button" data-in-material="PETG">PETG</button>
+                </div>
+                <div class="linha">
+                  <label class="campo">
+                    <span>Preenchimento</span>
+                    <div class="entrada"><input id="in-preenchimento" inputmode="decimal" /><em>%</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Folga do encaixe</span>
+                    <div class="entrada"><input id="in-folga" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                </div>
+                <p class="ajuda">Folga entre o nome e o rebaixo da letra. Se o nome não entrar, aumente.</p>
               </section>
             </div>
           </aside>
