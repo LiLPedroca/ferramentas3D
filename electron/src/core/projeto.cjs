@@ -4,8 +4,8 @@
 
 const { ErroValidacao, ID, dataValida, texto } = require("./validacao.cjs");
 
-const TIPOS = { chaveiro: "Chaveiro de nome", logo: "Criador de logos", palavras: "Palavras decorativas", caneca: "Caneca de chopp", inicial: "Inicial decorativa com nome" };
-const LIMITES = { nome: 80, projetos: 2000, opcoes: 20_000, miniatura: 300_000, imagem: 2_000_000, correcoes: 1_500_000 };
+const TIPOS = { chaveiro: "Chaveiro de nome", logo: "Criador de logos", palavras: "Palavras decorativas", caneca: "Caneca de chopp", inicial: "Inicial decorativa com nome", letreiro: "Letreiro com frase" };
+const LIMITES = { nome: 80, projetos: 2000, opcoes: 400_000, miniatura: 300_000, imagem: 2_000_000, correcoes: 1_500_000 };
 const IMAGEM = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
 
 function imagemDe(valor, nome, maximo) {

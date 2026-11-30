@@ -38,6 +38,11 @@ describe("Meus modelos", () => {
     expect(() => montarProjeto({ tipo: "chaveiro", nome: "x", opcoes: [] }, { id: ID })).toThrow(/Opções/);
   });
 
+  it("opções grandes (Minha imagem) são aceitas e o Letreiro é um tipo válido", () => {
+    expect(() => montarProjeto({ tipo: "inicial", nome: "x", opcoes: { lacos: Array(30000).fill(12345) } }, { id: ID })).not.toThrow();
+    expect(montarProjeto({ tipo: "letreiro", nome: "Ore", opcoes: { palavra: "ORE" } }, { id: ID }).tipo).toBe("letreiro");
+  });
+
   it("logo guarda as correções à mão (só no logo) e recusa imagem inválida nelas", () => {
     const logo = montarProjeto({ tipo: "logo", nome: "Logo", opcoes: {}, imagem: PNG, correcoes: PNG }, { id: ID });
     expect(logo.correcoes).toBe(PNG);
