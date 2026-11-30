@@ -1163,3 +1163,11 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
 - **Não conferido:** impressão real, folga do encaixe, segurar na parede, ficar em pé na base.
 - **Pendências pequenas:** sem espaço para o furo só avisa; base com 60% da largura (pernas de H/A/M ficam fora); STL único pode passar de 260 mm; mensagem de erro do chaveiro ao ligar letras soltas de um nome; acento digitado em 2 códigos é recusado.
 - Instalador `release/ProgramaFerramentas3D-Setup-0.82.0.exe` gerado **só no PC do Pedro**; sem release no GitHub.
+
+## v0.82.1 e v0.82.2 local (30/11/2026): nome da Inicial sem traço entre as letras
+
+- Problema (print do Pedro): no Pacifico, o "P" e o "edro" são partes separadas; o `unirIlhas` ligava as duas com uma ponte que aparecia como um traço.
+- v0.82.1 tentou esconder a ponte nos 2 mm de baixo, mas o rebaixo em volta dela ficava aberto e o traço continuava visível. Não serve.
+- v0.82.2: `ligarSoltas` (em `modelos/inicial.js`) só liga as partes do nome com menos da metade sobre a letra (ficariam no ar). As apoiadas saem soltas, inclusive o pingo do i, e cada uma encaixa no seu rebaixo. Pedro aprovou o nome em várias peças.
+- Testes: "letras apoiadas na letra ficam soltas" e "parte do nome fora da letra é ligada ao resto". Suíte: 666.
+- Só no PC do Pedro; sem release no GitHub.

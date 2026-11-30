@@ -635,13 +635,13 @@ export const NOVIDADES = [
     botao: "Criar uma inicial",
   },
   {
-    id: "inicial-sem-liga",
-    versao: "0.82.1",
+    id: "inicial-sem-ponte",
+    versao: "0.82.2",
     tela: "inicial",
     icone: "inicial",
-    titulo: "Inicial decorativa: nome sem liga aparente",
-    texto: "As letras soltas do nome continuam numa peça só, mas a ligação fica escondida dentro da letra.",
-    itens: ["A face do nome mostra só o texto"],
+    titulo: "Inicial decorativa: nome sem traço entre as letras",
+    texto: "Letras soltas do nome, como o P do Pacifico e o pingo do i, saem em peças separadas e cada uma encaixa no seu lugar na letra.",
+    itens: ["Sem traço ligando as letras", "Só a parte do nome que fica fora da letra ganha ligação"],
     botao: "Abrir a Inicial decorativa",
   },
 ];

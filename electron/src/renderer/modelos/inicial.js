@@ -151,15 +151,13 @@ export function solidosDoInicial(M, guardar, fontes, o) {
   const apoio = o.espessura - REBAIXO;
   o.nomes.forEach((n, i) => {
     if (!n.ligado || !n.texto) return;
-    // letras soltas: ligadas por pontes só nos 2 mm de baixo (escondidas no rebaixo); a face fica só com o texto
-    const sec = secaoDoNome(M, guardar, fonteDe(fontes, n.fonte), n);
-    const inteiro = unirIlhas(M, guardar, sec, 2.4);
-    const encosta = guardar(inteiro.intersect(secLetra));
+    // letras soltas apoiadas na letra ficam soltas (cada uma no seu encaixe); só as que ficam fora ganham ponte
+    const sec = ligarSoltas(M, guardar, secaoDoNome(M, guardar, fonteDe(fontes, n.fonte), n), secLetra);
+    const encosta = guardar(sec.intersect(secLetra));
     if (encosta.area() < 1) throw new Error(`O nome ${i + 1} não encosta na letra. Mude a posição.`);
     if (encosta.area() < 0.3 * sec.area()) avisos.push(`O nome ${i + 1} encosta pouco na letra: use cola.`);
     letra = guardar(letra.subtract(extrudar(guardar, guardar(encosta.offset(FOLGA / 2, "Round", 2, 32)), apoio, o.espessura + 1)));
     let solido = extrudar(guardar, sec, apoio, apoio + n.espessura);
-    if (inteiro !== sec) solido = guardar(solido.add(extrudar(guardar, inteiro, apoio, apoio + REBAIXO)));
     if (contorno) {
       let livre = miolo;
       if (calcos) livre = guardar(miolo.subtract(calcos));
@@ -261,6 +259,37 @@ export function objetosDoInicial(partes, mesa = [260, 260]) {
       posicao: [Math.max(0, (mesa[0] - t.x) / 2), Math.max(0, (mesa[1] - t.y) / 2)],
     };
   });
+}
+
+// Partes do nome com menos da metade sobre a letra ficariam no ar: liga cada uma à parte mais
+// próxima com uma ponte, até todas se apoiarem. As apoiadas não ganham ponte (ela apareceria na face).
+function ligarSoltas(M, guardar, sec, secLetra) {
+  const C = M.CrossSection;
+  const amostra = (p) => {
+    const todos = p.toPolygons().flat();
+    const passo = Math.max(1, Math.ceil(todos.length / 150));
+    return todos.filter((_, i) => i % passo === 0);
+  };
+  for (let passada = 0; passada < 60; passada++) {
+    const partes = sec.decompose().map(guardar);
+    if (partes.length <= 1) return sec;
+    const i = partes.findIndex((p) => guardar(p.intersect(secLetra)).area() < 0.5 * p.area());
+    if (i < 0) return sec;
+    const deI = amostra(partes[i]);
+    let melhor = null;
+    partes.forEach((p, k) => {
+      if (k === i) return;
+      for (const b of amostra(p)) {
+        for (const a of deI) {
+          const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+          if (!melhor || d < melhor.d) melhor = { a, b, d };
+        }
+      }
+    });
+    const ponta = (q) => guardar(guardar(C.circle(1.2, 32)).translate(q));
+    sec = guardar(sec.add(guardar(C.hull([ponta(melhor.a), ponta(melhor.b)]))));
+  }
+  throw new Error("O nome tem partes demais fora da letra. Mude a posição.");
 }
 
 // Seção do nome (só o texto): altura do texto = tamanho, centro em (x, y).

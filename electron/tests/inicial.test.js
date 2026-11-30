@@ -106,32 +106,26 @@ describe("letra", () => {
 const umNome = (nome, extra = {}) => ({ inicial: "P", nomes: [{ texto: "Pedro", ...nome }, { ligado: false }], ...extra });
 
 describe("nomes", () => {
-  it("nome ligado vira uma peça só (pingo do i unido)", () => {
-    const partes = comEscopo(M, (guardar) => {
-      const s = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial(umNome({ texto: "Lili", fonte: "Fredoka" }, { montagem: "nenhuma" })));
-      return s.nomes[0].decompose().map(guardar).length;
+  it("letras apoiadas na letra ficam soltas, sem ponte aparente (P e edro no Pacifico)", () => {
+    const [pecas, volume, esperado] = comEscopo(M, (guardar) => {
+      const s = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial(umNome({}, { montagem: "nenhuma" })));
+      return [s.nomes[0].decompose().map(guardar).length, s.nomes[0].volume(), s.secNomes[0].area() * 6];
     });
-    expect(partes).toBe(1);
+    expect(pecas).toBeGreaterThan(1); // cada parte entra no seu encaixe
+    expect(volume).toBeCloseTo(esperado, 0); // só o texto, nenhuma ponte
   });
 
-  it("ponte entre letras soltas fica escondida no rebaixo (não aparece na face)", () => {
-    const [inteiro, naFace, naPonte, areaFace, areaTexto] = comEscopo(M, (guardar) => {
-      const o = validarOpcoesInicial(umNome({}, { espessura: 20, montagem: "nenhuma" }));
+  it("parte do nome fora da letra é ligada ao resto (nada fica solto no ar)", () => {
+    const { foraAntes, soltas } = comEscopo(M, (guardar) => {
+      const o = validarOpcoesInicial(umNome({ texto: "Ana", fonte: "Fredoka", tamanho: 40, x: 95, y: 0 }, { montagem: "nenhuma" }));
       const s = solidosDoInicial(M, guardar, fontes, o);
-      const apoio = 20 - REBAIXO;
-      const face = guardar(s.nomes[0].slice(apoio + 6 - 0.5));
-      return [
-        s.nomes[0].decompose().map(guardar).length,
-        face.decompose().map(guardar).length,
-        guardar(s.nomes[0].slice(apoio + REBAIXO / 2)).decompose().map(guardar).length,
-        face.area(),
-        s.secNomes[0].area(),
-      ];
+      const sobre = (sec) => guardar(sec.intersect(s.secLetra)).area();
+      const foraAntes = s.secNomes[0].decompose().map(guardar).filter((p) => sobre(p) < 0.5 * p.area()).length;
+      const pecas = s.nomes[0].decompose().map(guardar).map((p) => guardar(p.slice(o.espessura - REBAIXO + 1)));
+      return { foraAntes, soltas: pecas.filter((p) => sobre(p) < 1).length };
     });
-    expect(inteiro).toBe(1); // continua uma peça só
-    expect(naPonte).toBe(1); // ligada embaixo, dentro do rebaixo
-    expect(naFace).toBeGreaterThan(1); // na face, o "P" do Pacifico fica separado do "edro"
-    expect(areaFace).toBeCloseTo(areaTexto, 0);
+    expect(foraAntes).toBeGreaterThan(0);
+    expect(soltas).toBe(0);
   });
 
   it("rebaixo: o nome entra 2 mm na letra, com folga", () => {
