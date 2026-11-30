@@ -2,16 +2,15 @@
 // Cada peça sai numa placa própria do 3MF, na sua cor (não precisa de AMS).
 import { secaoDoTexto } from "./chaveiro.js";
 import { HEX } from "./cores-prontas.js";
-import { colocar, FORMAS_ENFEITE, secaoDoEnfeite, validarLacos } from "./enfeites.js";
+import { colocar, secaoDoEnfeite } from "./enfeites.js";
+import { COR, criarEncaixe, extrudar, FOLGA, graus as grausEm, MAXIMO, numero, objetosDasPecas, porcento, validarEnfeite as validarEnfeiteEm, volumeImpresso } from "./encaixe.js";
 import { pesoCurto } from "./estimativa.js";
-import { geometriaDaMalha, posicionarNaOrigem } from "./geometria.js";
 import { comEscopo, malhaDoSolido, unirIlhas } from "./manifold.js";
 import { MATERIAIS_IMPRESSAO } from "./projeto-fatiador.js";
 
-export const REBAIXO = 2; // mm que o nome entra na letra
+// REBAIXO, FOLGA, MAXIMO, CASCA, PREENCHIMENTO e volumeImpresso vêm do motor comum (encaixe.js)
+export { CASCA, FOLGA, MAXIMO, PREENCHIMENTO, REBAIXO, volumeImpresso } from "./encaixe.js";
 export const FUNDO = 4; // mm do fundo fino do estilo Contorno
-export const FOLGA = 0.2; // mm de folga total do encaixe (deslizante): padrão do campo "Folga do encaixe" e folga da base
-export const MAXIMO = 250; // mm: limite em X e Y para caber na Kobra X (mesa de 260 mm)
 
 export const ESTILOS_LETRA = ["solido", "contorno"];
 export const MONTAGENS = ["pendurar", "empe", "nenhuma"]; // "nenhuma" só para comparação nos testes
@@ -57,45 +56,9 @@ export const LIMITES_INICIAL = {
   giro: [-180, 180],
 };
 
-const COR = /^#[0-9a-f]{6}$/i;
 const fmt = (n) => n.toLocaleString("pt-BR");
-
-function numero(valor, nome, [min, max]) {
-  const n = Number(valor);
-  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${nome}: use de ${fmt(min)} a ${fmt(max)} mm.`);
-  return n;
-}
-
-function graus(valor, nome) {
-  const n = Number(valor);
-  const [min, max] = LIMITES_INICIAL.giro;
-  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${nome}: use de ${min} a ${max}°.`);
-  return n;
-}
-
-function validarEnfeite(entrada, i) {
-  const e = { ...ENFEITE_PADRAO, ...(entrada ?? {}) };
-  const rotulo = `enfeite ${i + 1}`;
-  if (!Object.hasOwn(FORMAS_ENFEITE, e.forma)) throw new Error(`Enfeite ${i + 1}: figura inválida.`);
-  const imagem = e.forma === "imagem" ? { lacos: validarLacos(e.lacos, `Enfeite ${i + 1}`), nomeImagem: String(e.nomeImagem ?? "").slice(0, 80) } : {};
-  return {
-    forma: e.forma,
-    ...imagem,
-    tamanho: numero(e.tamanho, `Tamanho do ${rotulo}`, LIMITES_INICIAL.tamanhoEnfeite),
-    espessura: numero(e.espessura, `Espessura do ${rotulo}`, LIMITES_INICIAL.espessuraNome),
-    x: numero(e.x, `Posição X do ${rotulo}`, LIMITES_INICIAL.posicao),
-    y: numero(e.y, `Posição Y do ${rotulo}`, LIMITES_INICIAL.posicao),
-    giro: graus(e.giro, `Giro do ${rotulo}`),
-    cor: COR.test(e.cor) ? e.cor : ENFEITE_PADRAO.cor,
-  };
-}
-
-function porcento(valor) {
-  const n = Number(valor);
-  const [min, max] = LIMITES_INICIAL.preenchimento;
-  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`Preenchimento: use de ${min} a ${max}%.`);
-  return n;
-}
+const graus = (valor, nome) => grausEm(valor, nome, LIMITES_INICIAL.giro);
+const validarEnfeite = (entrada, i) => validarEnfeiteEm(entrada, i, LIMITES_INICIAL, ENFEITE_PADRAO);
 
 function validarNome(entrada, padrao, i) {
   const n = { ...padrao, ...(entrada ?? {}) };
@@ -145,7 +108,7 @@ export function validarOpcoesInicial(entrada = {}) {
     montagem: e.montagem,
     folga: numero(e.folga, "Folga do encaixe", LIMITES_INICIAL.folga),
     material: e.material,
-    preenchimento: porcento(e.preenchimento),
+    preenchimento: porcento(e.preenchimento, LIMITES_INICIAL.preenchimento),
     nomes,
     enfeites: enfeites.map(validarEnfeite),
     virar: validarVirar(e.virar),
@@ -207,7 +170,6 @@ export function secaoDaLetra(M, guardar, fonte, o) {
   return unirIlhas(M, guardar, sec, 2.4);
 }
 
-const extrudar = (guardar, secao, de, ate) => guardar(guardar(secao.extrude(ate - de)).translate([0, 0, de]));
 
 // Sólidos (Manifold) de cada peça, já na posição montada. Tudo passa por guardar().
 export function solidosDoInicial(M, guardar, fontes, o) {
@@ -254,33 +216,14 @@ export function solidosDoInicial(M, guardar, fontes, o) {
 
   // nomes e enfeites: chapa plana apoiada 2 mm abaixo da face da letra; no Contorno, desce até o fundo
   // dentro da letra. Os nomes ficam inteiros por cima; o enfeite que passa embaixo de outra peça é recortado.
-  const apoio = o.espessura - REBAIXO;
-  let ocupado = null;
-  const encaixar = (bruta, espessura, rotulo) => {
-    let sec = bruta;
-    if (ocupado) {
-      sec = guardar(sec.subtract(guardar(ocupado.offset(o.folga, "Round", 2, 32))));
-      // pedaços recortados que não encostam na letra ficariam no ar (e uma ponte passaria por cima da outra peça)
-      const pedacos = sec.decompose().map(guardar).filter((p) => guardar(p.intersect(secLetra)).area() >= 1);
-      sec = pedacos.length ? guardar(M.CrossSection.union(pedacos)) : guardar(sec.subtract(sec));
-    }
-    if (sec.area() < 1) throw new Error(`${rotulo} fica todo embaixo de outra peça. Mude a posição.`);
-    // partes que encostam na letra ficam soltas (cada uma no seu encaixe); só as que não encostam ganham ponte
-    sec = ligarSoltas(M, guardar, sec, secLetra, rotulo);
-    const encosta = guardar(sec.intersect(secLetra));
-    if (encosta.area() < 1) throw new Error(`${rotulo} não encosta na letra. Mude a posição.`);
-    if (encosta.area() < 0.3 * sec.area()) avisos.push(`${rotulo} encosta pouco na letra: use cola.`);
-    letra = guardar(letra.subtract(extrudar(guardar, guardar(encosta.offset(o.folga / 2, "Round", 2, 32)), apoio, o.espessura + 1)));
-    let solido = extrudar(guardar, sec, apoio, apoio + espessura);
-    if (contorno) {
-      let livre = miolo;
-      if (calcos) livre = guardar(miolo.subtract(calcos));
-      const dentro = guardar(guardar(sec.intersect(livre)).offset(-o.folga / 2, "Round", 2, 32));
-      if (dentro.area() > 1) solido = guardar(solido.add(extrudar(guardar, dentro, FUNDO, apoio + 0.01)));
-    }
-    ocupado = ocupado ? guardar(ocupado.add(sec)) : sec;
-    return { solido, sec };
-  };
+  const { encaixar, base: letraFinal } = criarEncaixe(M, guardar, {
+    base: letra,
+    secBase: secLetra,
+    espessura: o.espessura,
+    folga: o.folga,
+    avisos,
+    contorno: contorno ? { miolo, calcos, fundo: FUNDO } : null,
+  });
   const nomes = [];
   const secNomes = [];
   o.nomes.forEach((n, i) => {
@@ -292,6 +235,7 @@ export function solidosDoInicial(M, guardar, fontes, o) {
   o.enfeites.forEach((e, i) => {
     ({ solido: enfeites[i], sec: secEnfeites[i] } = encaixar(secaoDoEnfeite(M, guardar, e), e.espessura, `O enfeite ${i + 1}`));
   });
+  letra = letraFinal();
   const lb = secLetra.bounds();
   const base = o.montagem === "empe" ? solidoDaBase(M, guardar, o.espessura, (lb.max[0] - lb.min[0]) * 0.6) : null;
   return { secLetra, letra, nomes, secNomes, enfeites, secEnfeites, base, furos, avisos };
@@ -303,18 +247,6 @@ export function textoDasMedidas(modelo, densidade) {
   const fmt = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   const medidas = [max[0] - min[0], max[1] - min[1], max[2] - min[2]].map(fmt).join(" × ");
   return `${medidas} mm · ${modelo.partes.length} peças · ${pesoCurto(modelo.malhas, densidade)}`;
-}
-
-// Volume (mm³) que o fatiador imprime: casca (paredes, topo e fundo) maciça e o miolo com o
-// preenchimento. Valores ajustados ao Anycubic Slicer Next (0.20mm Standard da Kobra X, 2 paredes,
-// 15% de preenchimento): letra, nomes e base ficam a ±5% do peso que o fatiador mostra.
-// Outro preenchimento: a fração do miolo vai em linha reta de 0,13 (15%) até 1 (100%, maciça).
-export const CASCA = 0.75;
-export const PREENCHIMENTO = 0.13;
-export function volumeImpresso(volume, area, preenchimento = 15) {
-  const casca = Math.min(volume, area * CASCA);
-  const fracao = Math.min(1, Math.max(0, PREENCHIMENTO + ((preenchimento - 15) * (1 - PREENCHIMENTO)) / 85));
-  return casca + (volume - casca) * fracao;
 }
 
 // ---------- Furo de fechadura ----------
@@ -371,54 +303,10 @@ export function solidoDaBase(M, guardar, espessura, comprimento) {
   return guardar(bloco.subtract(rasgo));
 }
 
-// Peças → objetos do gerar3mfVarios: uma placa por peça, no meio da mesa. As peças escolhidas em
-// "virar" (pecasViradas) vão com a frente na mesa: giro de 180° em Y (vista de cima, o nome aparece
-// espelhado e em pé). Vira sempre uma CÓPIA: a malha do modelo não muda (exportar duas vezes dá igual).
+// Peças → objetos do 3MF (uma placa por peça); virar: quais vão com a frente na mesa (pecasViradas).
 export function objetosDoInicial(partes, virar = { letra: false, nome: true, enfeites: true }, mesa = [260, 260]) {
-  const cores = [...new Set(partes.map((p) => p.cor))];
   const vira = (nome) => (nome === "Letra" && virar.letra) || (nome.startsWith("Nome") && virar.nome) || (nome.startsWith("Enfeite") && virar.enfeites);
-  return partes.map((p, i) => {
-    const geometria = geometriaDaMalha(p).clone();
-    if (vira(p.nome)) geometria.rotateY(Math.PI);
-    const t = posicionarNaOrigem([geometria]);
-    return {
-      nome: p.nome,
-      partes: [{ nome: p.nome, cor: p.cor, geometria, slot: cores.indexOf(p.cor) + 1 }],
-      placa: i,
-      posicao: [Math.max(0, (mesa[0] - t.x) / 2), Math.max(0, (mesa[1] - t.y) / 2)],
-    };
-  });
-}
-
-// Parte do nome que não encosta na letra ficaria no ar: liga cada uma à parte mais próxima com uma
-// ponte, até todas encostarem. As que encostam (mesmo pouco) não ganham ponte: encaixam no seu rebaixo.
-function ligarSoltas(M, guardar, sec, secLetra, rotulo = "O nome") {
-  const C = M.CrossSection;
-  const amostra = (p) => {
-    const todos = p.toPolygons().flat();
-    const passo = Math.max(1, Math.ceil(todos.length / 150));
-    return todos.filter((_, i) => i % passo === 0);
-  };
-  for (let passada = 0; passada < 60; passada++) {
-    const partes = sec.decompose().map(guardar);
-    if (partes.length <= 1) return sec;
-    const i = partes.findIndex((p) => guardar(p.intersect(secLetra)).area() < 1);
-    if (i < 0) return sec;
-    const deI = amostra(partes[i]);
-    let melhor = null;
-    partes.forEach((p, k) => {
-      if (k === i) return;
-      for (const b of amostra(p)) {
-        for (const a of deI) {
-          const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-          if (!melhor || d < melhor.d) melhor = { a, b, d };
-        }
-      }
-    });
-    const ponta = (q) => guardar(guardar(C.circle(1.2, 32)).translate(q));
-    sec = guardar(sec.add(guardar(C.hull([ponta(melhor.a), ponta(melhor.b)]))));
-  }
-  throw new Error(`${rotulo} tem partes demais fora da letra. Mude a posição.`);
+  return objetosDasPecas(partes, vira, mesa);
 }
 
 // Seção do nome (só o texto): altura do texto = tamanho, centro em (x, y), girado giro graus.
