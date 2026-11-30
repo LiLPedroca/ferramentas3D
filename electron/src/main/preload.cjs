@@ -56,6 +56,7 @@ contextBridge.exposeInMainWorld("conta", {
   google: () => ipcRenderer.invoke("conta:google"),
   esqueci: (email) => ipcRenderer.invoke("conta:esqueci", email),
   sincronizar: () => ipcRenderer.invoke("conta:sincronizar"),
+  modoPdv: (ligado) => ipcRenderer.invoke("conta:modo-pdv", ligado),
   sair: () => ipcRenderer.invoke("conta:sair"),
   // funcao({ nomes, estado }): dados que desceram da nuvem e a situação da sincronização.
   aoMudar: (funcao) => ipcRenderer.on("conta:mudou", (_e, aviso) => funcao(aviso)),
@@ -123,6 +124,8 @@ contextBridge.exposeInMainWorld("dados", {
     salvarVenda: (valores, id) => ipcRenderer.invoke("financeiro:salvar-venda", valores, id ?? null),
     excluirVenda: (id) => ipcRenderer.invoke("financeiro:excluir-venda", id),
     pagamento: (id, pagamento) => ipcRenderer.invoke("financeiro:pagamento", id, pagamento),
+    venderPdv: (valores) => ipcRenderer.invoke("financeiro:vender-pdv", valores),
+    cancelarPdv: (id) => ipcRenderer.invoke("financeiro:cancelar-pdv", id),
     producao: (id, producao) => ipcRenderer.invoke("financeiro:producao", id, producao),
     sincronizar: (orcamentoId, resposta) => ipcRenderer.invoke("financeiro:sincronizar", orcamentoId, resposta),
     vincular: (orcamentoId, vendaId) => ipcRenderer.invoke("financeiro:vincular", orcamentoId, vendaId),

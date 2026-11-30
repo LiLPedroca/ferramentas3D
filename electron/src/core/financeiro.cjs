@@ -103,6 +103,7 @@ function validarItemVenda(i) {
   if (!Number.isInteger(i.quantidade) || i.quantidade < 1) throw new ErroValidacao("Item da venda inválido.");
   if (!DIGITOS.test(String(i.precoUnitarioCentavos))) throw new ErroValidacao("Item da venda inválido.");
   if (i.custoUnitarioCentavos !== undefined && !DIGITOS.test(String(i.custoUnitarioCentavos))) throw new ErroValidacao("Item da venda inválido.");
+  if (i.produtoId !== undefined && (typeof i.produtoId !== "string" || !ID.test(i.produtoId))) throw new ErroValidacao("Item da venda inválido.");
   validarCalculo(i.calculo);
   return i;
 }
@@ -125,6 +126,13 @@ function validarVenda(v) {
   validarRecibos(v.recibos);
   if (!PRODUCAO.includes(v.producao)) throw new ErroValidacao("Venda inválida.");
   if (v.teste !== undefined && typeof v.teste !== "boolean") throw new ErroValidacao("Venda inválida.");
+  // Venda do PDV (0.89): origem "pdv", número próprio, desconto, cliente cadastrado e cancelamento.
+  if (v.origem !== undefined && v.origem !== "pdv") throw new ErroValidacao("Venda inválida.");
+  if (v.pdvNumero !== undefined && (!Number.isInteger(v.pdvNumero) || v.pdvNumero < 1)) throw new ErroValidacao("Venda inválida.");
+  if (v.descontoCentavos !== undefined && !DIGITOS.test(String(v.descontoCentavos))) throw new ErroValidacao("Venda inválida.");
+  if (v.clienteId !== undefined && (typeof v.clienteId !== "string" || !ID.test(v.clienteId))) throw new ErroValidacao("Venda inválida.");
+  if (v.cancelada !== undefined && v.cancelada !== true) throw new ErroValidacao("Venda inválida.");
+  if (v.canceladaEm !== undefined && !dataValida(v.canceladaEm)) throw new ErroValidacao("Venda inválida.");
   if (!dataValida(v.criadoEm) || !dataValida(v.atualizadoEm)) throw new ErroValidacao("Venda inválida.");
   return v;
 }
@@ -335,11 +343,75 @@ function resumoFinanceiro(todasVendas, despesas, periodo) {
   };
 }
 
-// Vendas que contam no financeiro: some a venda sem pagamento de um orçamento cancelado
-// (os dados continuam gravados; só não entram no "A receber" nem nas listas).
+// Vendas que contam no financeiro: somem a venda sem pagamento de um orçamento cancelado e a venda
+// do PDV cancelada (os dados continuam gravados; só não entram no "A receber" nem nas listas).
 function vendasValidas(vendas, orcamentos) {
   const cancelados = new Set(orcamentos.filter((o) => o.situacao === "recusado").map((o) => o.id));
-  return vendas.filter((v) => !(v.orcamentoId && cancelados.has(v.orcamentoId) && v.pagamentos.length === 0));
+  return vendas.filter((v) => v.cancelada !== true && !(v.orcamentoId && cancelados.has(v.orcamentoId) && v.pagamentos.length === 0));
+}
+
+// ---------- PDV (caixa) ----------
+const CLIENTE_ANONIMO = "Cliente não identificado";
+const numeroPdv = (n) => `Venda PDV #${String(n).padStart(4, "0")}`;
+const proximoNumeroPdv = (vendas) => vendas.reduce((m, v) => Math.max(m, v.pdvNumero ?? 0), 0) + 1;
+
+// valores: { itens: [{ produtoId?, descricao, quantidade, preco (texto) | precoUnitarioCentavos, custoUnitarioCentavos? }],
+//            desconto (texto), cliente (nome), clienteId?, aReceber (true = fica a receber), formas, divisao }
+// Venda do balcão: a peça sai na hora (produção "entregue"). Paga na hora (o total) ou fica a receber.
+function montarVendaPdv(valores, { id, idPagamento, numero, agora = new Date().toISOString(), hoje = diaLocal() }) {
+  const v = valores ?? {};
+  if (!Array.isArray(v.itens) || v.itens.length === 0) throw new ErroValidacao("Adicione pelo menos um item.");
+  if (v.itens.length > LIMITES.itens) throw new ErroValidacao(`Use no máximo ${LIMITES.itens} itens.`);
+  const itens = v.itens.map((i, k) => {
+    const rotulo = `Item ${k + 1}`;
+    const quantidade = Number(i?.quantidade);
+    if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 9999) throw new ErroValidacao(`${rotulo}: quantidade inválida.`);
+    const preco = i?.precoUnitarioCentavos !== undefined ? String(i.precoUnitarioCentavos) : centavosDeTexto(i?.preco, `${rotulo}: preço`, { obrigatorio: true });
+    if (!DIGITOS.test(preco)) throw new ErroValidacao(`${rotulo}: preço inválido.`);
+    const item = { descricao: texto(i?.descricao, `${rotulo}: descrição`, LIMITES.descricao, { obrigatorio: true }), quantidade, precoUnitarioCentavos: preco };
+    if (i?.custoUnitarioCentavos !== undefined && i.custoUnitarioCentavos !== "" && i.custoUnitarioCentavos !== null) item.custoUnitarioCentavos = String(i.custoUnitarioCentavos);
+    if (i?.produtoId) item.produtoId = i.produtoId;
+    return validarItemVenda(item);
+  });
+  const subtotal = itens.reduce((s, i) => s + BigInt(i.precoUnitarioCentavos) * BigInt(i.quantidade), 0n);
+  const desconto = BigInt(centavosDeTexto(v.desconto, "Desconto") || "0");
+  if (desconto > subtotal) throw new ErroValidacao("O desconto não pode passar do total.");
+  const total = subtotal - desconto;
+  if (total <= 0n) throw new ErroValidacao("O total da venda precisa ser maior que zero.");
+  const custos = itens.map((i) => (i.custoUnitarioCentavos === undefined ? null : BigInt(i.custoUnitarioCentavos) * BigInt(i.quantidade)));
+  const nome = texto(v.cliente, "Cliente", 120);
+  const venda = {
+    id,
+    descricao: numeroPdv(numero),
+    cliente: nome || CLIENTE_ANONIMO,
+    data: hoje,
+    valorCentavos: total.toString(),
+    freteCentavos: "0",
+    descontoCentavos: desconto.toString(),
+    custoCentavos: custos.includes(null) ? null : custos.reduce((s, c) => s + c, 0n).toString(),
+    itens,
+    pagamentos: [],
+    producao: "entregue",
+    origem: "pdv",
+    pdvNumero: numero,
+    criadoEm: agora,
+    atualizadoEm: agora,
+  };
+  if (v.clienteId) venda.clienteId = v.clienteId;
+  if (v.aReceber !== true) {
+    const formas = formasDe(v.formas);
+    if (!formas.length) throw new ErroValidacao("Escolha a forma de pagamento.");
+    venda.pagamentos = [novoPagamento({ valorCentavos: venda.valorCentavos, formas, divisao: v.divisao }, { id: idPagamento, hoje })];
+  }
+  return validarVenda(venda);
+}
+
+// O caixa cancela só a venda do PDV feita hoje. Ela continua gravada, marcada como cancelada.
+function cancelarVendaPdv(v, { agora = new Date().toISOString(), hoje = diaLocal() } = {}) {
+  if (v.origem !== "pdv") throw new ErroValidacao("Só dá para cancelar aqui uma venda feita no PDV.");
+  if (v.cancelada) throw new ErroValidacao("Esta venda já foi cancelada.");
+  if (v.data !== hoje) throw new ErroValidacao("Só dá para cancelar uma venda feita hoje.");
+  return validarVenda({ ...v, cancelada: true, canceladaEm: agora, atualizadoEm: agora });
 }
 
 // Orçamentos que ainda não têm venda e precisam de revisão (fora rascunhos e cancelados).
@@ -349,6 +421,10 @@ function orcamentosSemVenda(orcamentos, vendas) {
 }
 
 module.exports = {
+  CLIENTE_ANONIMO,
+  cancelarVendaPdv,
+  montarVendaPdv,
+  proximoNumeroPdv,
   vendasValidas,
   registrarRecibo,
   FORMAS,

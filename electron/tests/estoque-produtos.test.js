@@ -165,3 +165,18 @@ describe("serviço: concilia depois de cada mudança", () => {
     expect(disponiveis(gravado)).toBe(1);
   });
 });
+
+describe("venda do PDV", () => {
+  it("sai na hora; cancelada, volta", () => {
+    const p = produto({ estoque: "10" });
+    const pdv = (cancelada) => ({ id: VID, origem: "pdv", descricao: "Venda PDV #0001", producao: "entregue", criadoEm: T1, itens: [{ descricao: "Chaveiro", quantidade: 2, precoUnitarioCentavos: "1000", produtoId: PID }], ...(cancelada ? { cancelada: true } : {}) });
+    let r = conciliar([p], [pdv(false)], [], T1);
+    expect(r.produtos[0].estoque).toBe(8);
+    expect(r.produtos[0].historico.at(-1).texto).toBe("Saiu 2 peças · entregue · Venda PDV #0001");
+    r = conciliar(r.produtos, [pdv(true)], [], T2);
+    expect(r.produtos[0].estoque).toBe(10);
+    expect(r.produtos[0].historico.at(-1).texto).toMatch(/Voltou 2 peças · cancelado/);
+    // faltas para o carrinho do PDV
+    expect(faltasParaVenda({ itens: [{ produtoId: PID, quantidade: 12 }] }, [p])).toEqual([{ nome: "Chaveiro", faltam: 2 }]);
+  });
+});

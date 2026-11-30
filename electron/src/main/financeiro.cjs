@@ -79,6 +79,14 @@ function criarServicoFinanceiro(pasta, { orcamentos }) {
     },
 
     registrarPagamento: (id, pagamento) => alterarVenda(id, (v) => fin.registrarPagamento(v, pagamento, { id: randomUUID() })),
+
+    // PDV: venda do balcão (número próprio, sequência de todas as vendas do PDV).
+    venderPdv: (valores) =>
+      vendas.colecao.alterar(async (itens) => {
+        const venda = fin.montarVendaPdv(valores, { id: randomUUID(), idPagamento: randomUUID(), numero: fin.proximoNumeroPdv(itens) });
+        return { itens: [...itens, venda], resultado: venda };
+      }),
+    cancelarVendaPdv: (id) => alterarVenda(id, (v) => fin.cancelarVendaPdv(v)),
     registrarRecibo: (id, recibo) => alterarVenda(id, (v) => fin.registrarRecibo(v, recibo)),
 
     definirProducao(id, producao) {

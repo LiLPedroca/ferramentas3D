@@ -216,3 +216,49 @@ describe("divisão do pagamento entre formas", () => {
     expect(de_novo.pagamentos).toHaveLength(1);
   });
 });
+
+describe("PDV", () => {
+  const { montarVendaPdv, cancelarVendaPdv, proximoNumeroPdv, vendasValidas, CLIENTE_ANONIMO, resumoFinanceiro } = fin;
+  const ID = "11111111-2222-3333-4444-555555555555";
+  const PG = "22222222-2222-3333-4444-555555555555";
+  const PID = "33333333-2222-3333-4444-555555555555";
+  const itens = [
+    { produtoId: PID, descricao: "Chaveiro", quantidade: 3, precoUnitarioCentavos: "1500", custoUnitarioCentavos: "400" },
+    { descricao: "Gravação avulsa", quantidade: 1, preco: "10,00" },
+  ];
+  const base = { id: ID, idPagamento: PG, numero: 7, hoje: "2026-11-30", agora: "2026-11-30T15:00:00.000Z" };
+
+  it("paga na hora: total com desconto, entregue, sem cliente vira não identificado", () => {
+    const v = montarVendaPdv({ itens, desconto: "5", formas: ["dinheiro"] }, base);
+    expect(v).toMatchObject({ descricao: "Venda PDV #0007", cliente: CLIENTE_ANONIMO, valorCentavos: "5000", descontoCentavos: "500", producao: "entregue", origem: "pdv", pdvNumero: 7 });
+    expect(v.custoCentavos).toBeNull(); // o item avulso não tem custo
+    expect(v.pagamentos).toEqual([{ id: PG, data: "2026-11-30", valorCentavos: "5000", formas: ["dinheiro"] }]);
+    expect(v.itens[0].produtoId).toBe(PID);
+  });
+
+  it("a receber fica sem pagamento; divisão precisa somar o total", () => {
+    const v = montarVendaPdv({ itens: [itens[0]], cliente: "Ana", aReceber: true }, base);
+    expect(v.pagamentos).toEqual([]);
+    expect(v.custoCentavos).toBe("1200");
+    expect(resumoFinanceiro([v], [], { inicio: null, fim: "2026-11-30" }).aReceber).toBe(4500n);
+    const dividida = montarVendaPdv({ itens: [itens[0]], formas: ["pix", "dinheiro"], divisao: [{ forma: "pix", valor: "20" }, { forma: "dinheiro", valor: "25" }] }, base);
+    expect(dividida.pagamentos[0].divisao).toHaveLength(2);
+    expect(() => montarVendaPdv({ itens: [itens[0]], formas: ["pix", "dinheiro"], divisao: [{ forma: "pix", valor: "20" }, { forma: "dinheiro", valor: "5" }] }, base)).toThrow(/divisão soma/);
+  });
+
+  it("recusa carrinho vazio, sem forma, desconto maior que o total", () => {
+    expect(() => montarVendaPdv({ itens: [], formas: ["pix"] }, base)).toThrow(/pelo menos um item/);
+    expect(() => montarVendaPdv({ itens, formas: [] }, base)).toThrow(/forma de pagamento/);
+    expect(() => montarVendaPdv({ itens, desconto: "100", formas: ["pix"] }, base)).toThrow(/desconto/);
+  });
+
+  it("número segue a sequência; cancelar só hoje e sai das contas", () => {
+    const v = montarVendaPdv({ itens, formas: ["pix"] }, base);
+    expect(proximoNumeroPdv([v, { pdvNumero: 3 }, {}])).toBe(8);
+    expect(() => cancelarVendaPdv(v, { hoje: "2026-12-01" })).toThrow(/feita hoje/);
+    const c = cancelarVendaPdv(v, { hoje: "2026-11-30" });
+    expect(c.cancelada).toBe(true);
+    expect(vendasValidas([c, v], [])).toEqual([v]);
+    expect(() => cancelarVendaPdv(c, { hoje: "2026-11-30" })).toThrow(/já foi cancelada/);
+  });
+});

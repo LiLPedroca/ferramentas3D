@@ -32,6 +32,7 @@ const TELAS = {
   svg: { elemento: "tela-svg" },
   backup: { elemento: "tela-backup" },
   financeiro: { elemento: "tela-financeiro", titulo: "Gestão financeira", pai: "inicio" },
+  pdv: { elemento: "tela-pdv" },
 };
 for (const f of FERRAMENTAS) {
   if (TELAS[f.tela]) Object.assign(TELAS[f.tela], { titulo: f.titulo, pai: `grupo:${f.grupo}` });

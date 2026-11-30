@@ -1211,3 +1211,14 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
 - Letreiro abre no Pequeno (escala 50%).
 - Conferido: testes; capturas da lista (Finalizado/Cancelado/Vencido) e do botão Reativar; cancelar com sinal pago foi recusado.
 - Só no PC do Pedro; sem release no GitHub.
+
+## v0.89.0 local (30/11/2026): PDV básico (caixa)
+
+- Ferramenta "PDV (caixa)" (tela `pdv`, `renderer/pdv-tela.js`) e atalho "Abrir PDV" no painel financeiro. Abrir o PDV deixa ESTE computador no modo caixa (`localStorage["modo-pdv"]`, não sincroniza): some o topo e o menu, e o programa abre direto no PDV. "Fechar PDV" volta ao completo. Sem senha (decisão do Pedro).
+- Abas: Vender (produtos em cartões com foto/preço/estoque, busca, item avulso, carrinho com − e +, cliente opcional ou "Cliente não identificado", + Novo cliente, desconto, Pix/Dinheiro com troco/Débito/Crédito, várias formas com divisão, ou "A receber"), Receber (vendas a receber de qualquer origem, registra o pagamento e abre os recibos), Vendas de hoje (do PDV, com Recibo e Cancelar) e Produtos (consulta).
+- `core/financeiro.cjs`: `montarVendaPdv` (origem "pdv", `pdvNumero` "Venda PDV #0001", `descontoCentavos`, `clienteId`, produção "entregue", itens com `produtoId`), `cancelarVendaPdv` (só do PDV e do dia; fica gravada com `cancelada: true`), `proximoNumeroPdv`; `vendasValidas` também tira as canceladas. Recibo mostra a linha de desconto.
+- Estoque (`conciliar`): venda do PDV tira as peças na hora; cancelada, volta.
+- Sincronização: no modo caixa roda a cada 1 minuto (`conta:modo-pdv` → `definirIntervalo`), botão "Atualizar agora"; o PDV recarrega quando chegam produtos/clientes/vendas.
+- Conferido: testes; capturas (vender com troco e aviso de estoque, a receber, receber + recibo, cancelar devolve ao estoque, fechar PDV).
+- Pendente (combinado com o Pedro): trabalhar design e funções do PDV depois. Não conferido com dois PCs de verdade.
+- Só no PC do Pedro; sem release no GitHub.

@@ -216,7 +216,7 @@ function corpoRecibo({ venda, orcamento, empresa = {}, linha, numero, assinar })
   const tabelaItens = itens.length
     ? `<table><tr><th>Descrição</th><th class="n">Qtd</th><th class="n">Total</th></tr>${itens
         .map((i) => `<tr><td>${escapar(i.descricao)}</td><td class="n">${escapar(i.quantidade)}</td><td class="n">${reais(BigInt(i.quantidade) * BigInt(i.precoUnitarioCentavos))}</td></tr>`)
-        .join("")}</table>`
+        .join("")}${BigInt(venda.descontoCentavos ?? "0") > 0n ? `<tr><td>Desconto</td><td class="n"></td><td class="n">- ${reais(venda.descontoCentavos)}</td></tr>` : ""}</table>`
     : "";
 
   // Resumo: só quando não é um pagamento único que quita tudo.

@@ -46,6 +46,15 @@ export const FERRAMENTAS = [
     tela: "calculadora",
   },
   {
+    id: "pdv",
+    grupo: "financeiro",
+    titulo: "PDV (caixa)",
+    descricao: "Venda no balcão: produtos, troco e recibo.",
+    categoria: "Gestão financeira",
+    disponivel: true,
+    tela: "pdv",
+  },
+  {
     id: "laser",
     grupo: "financeiro",
     titulo: "Calculadora gravação a laser",

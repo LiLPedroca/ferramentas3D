@@ -25,6 +25,7 @@ function criarSincronizacao({ pasta, conta, nuvem, colecoes, configuracoes, aoMu
   let deNovo = false;
   let espera = null;
   let relogio = null;
+  let intervalo = INTERVALO_MS;
 
   async function lerEstado() {
     try {
@@ -165,7 +166,16 @@ function criarSincronizacao({ pasta, conta, nuvem, colecoes, configuracoes, aoMu
     },
 
     iniciarRelogio() {
-      if (!relogio) relogio = setInterval(() => sincronizar(), INTERVALO_MS);
+      if (!relogio) relogio = setInterval(() => sincronizar(), intervalo);
+    },
+
+    // ms = null volta ao normal (5 min). Se o relógio já roda, recomeça com o novo intervalo.
+    definirIntervalo(ms) {
+      intervalo = ms ?? INTERVALO_MS;
+      if (relogio) {
+        clearInterval(relogio);
+        relogio = setInterval(() => sincronizar(), intervalo);
+      }
     },
 
     pararRelogio() {

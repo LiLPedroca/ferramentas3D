@@ -139,6 +139,7 @@ function faltasParaVenda(o, produtos, vendaId) {
 
 // ---------- Conciliação com as vendas ----------
 const numeroTexto = (o, v) => {
+  if (v?.origem === "pdv") return v.descricao;
   const n = o?.numero ?? v?.orcamentoNumero;
   return n ? `Orçamento ${o?.teste || v?.teste ? "teste " : ""}#${String(n).padStart(4, "0")}` : "Venda";
 };
@@ -156,6 +157,13 @@ function conciliar(produtos, vendas, orcamentos, agora = new Date().toISOString(
     // O que cada venda pede para este produto agora.
     const alvo = new Map();
     for (const v of vendas) {
+      // Venda do PDV: a peça sai na hora; cancelada, volta.
+      if (v.origem === "pdv") {
+        if (Date.parse(v.criadoEm) < desde) continue;
+        const q = v.itens.reduce((s, i) => s + (i.produtoId === p.id ? i.quantidade : 0), 0);
+        alvo.set(v.id, v.cancelada || q === 0 ? { r: 0, s: 0, o: null, v } : { r: 0, s: q, o: null, v });
+        continue;
+      }
       if (!v.orcamentoId || Date.parse(v.criadoEm) < desde) continue;
       const o = porOrcamento.get(v.orcamentoId);
       if (!o) continue; // orçamento excluído: fica como estava
@@ -180,7 +188,7 @@ function conciliar(produtos, vendas, orcamentos, agora = new Date().toISOString(
       const quem = `${numeroTexto(a.o, a.v ?? vendasPorId.get(id))}${a.o?.cliente?.nome ? ` · ${a.o.cliente.nome}` : ""}`;
       if (ds !== 0) {
         estoque -= ds;
-        const cancelado = a.o?.situacao === "recusado";
+        const cancelado = a.o?.situacao === "recusado" || a.v?.cancelada === true;
         linhas.push(
           ds > 0
             ? { data: agora, tipo: "saida", quantidade: ds, saldo: estoque, texto: `Saiu ${pecas(ds)} · entregue · ${quem}` }
@@ -193,7 +201,7 @@ function conciliar(produtos, vendas, orcamentos, agora = new Date().toISOString(
         // Reserva que virou saída já está na linha "Saiu".
         const liberada = -dr - Math.max(ds, 0);
         if (liberada > 0) {
-          const motivo = a.excluida ? "venda excluída" : a.o?.situacao === "recusado" ? "cancelado" : "orçamento mudou";
+          const motivo = a.excluida ? "venda excluída" : a.o?.situacao === "recusado" || a.v?.cancelada ? "cancelado" : "orçamento mudou";
           linhas.push({ data: agora, tipo: "liberada", quantidade: liberada, saldo: estoque, texto: `Reserva liberada: ${pecas(liberada)} · ${motivo} · ${quem}` });
         }
       }

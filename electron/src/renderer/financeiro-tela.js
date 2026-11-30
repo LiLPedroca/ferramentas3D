@@ -254,6 +254,7 @@ async function excluirDespesa(d) {
 // ---------- Atalhos e checklist ----------
 function montarAtalhos() {
   const atalhos = [
+    ["pdv", "Abrir PDV", "pdv"],
     ["calculadora", "Calculadora 3D", "calculadora"],
     ["orcamentos", "Orçamentos", "orcamentos"],
     ["clientes", "Clientes", "clientes"],

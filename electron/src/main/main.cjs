@@ -703,6 +703,8 @@ function registrarDados() {
   ipcMain.handle("financeiro:salvar-venda", comTela(comEstoque((_e, valores, id) => financeiro.salvarVenda(valores, texto(id) ? id : undefined))));
   ipcMain.handle("financeiro:excluir-venda", comTela(comEstoque((_e, id) => financeiro.excluirVenda(String(id)))));
   ipcMain.handle("financeiro:pagamento", comTela((_e, id, pagamento) => financeiro.registrarPagamento(String(id), pagamento)));
+  ipcMain.handle("financeiro:vender-pdv", comTela(comEstoque((_e, valores) => financeiro.venderPdv(valores))));
+  ipcMain.handle("financeiro:cancelar-pdv", comTela(comEstoque((_e, id) => financeiro.cancelarVendaPdv(String(id)))));
   ipcMain.handle("financeiro:producao", comTela(comEstoque((_e, id, producao) => financeiro.definirProducao(String(id), producao))));
   ipcMain.handle("financeiro:sincronizar", comTela(comEstoque((_e, orcamentoId, resposta) => financeiro.sincronizarOrcamento(String(orcamentoId), resposta))));
   ipcMain.handle("financeiro:vincular", comTela(comEstoque((_e, orcamentoId, vendaId) => financeiro.vincularOrcamento(String(orcamentoId), String(vendaId)))));
@@ -918,6 +920,11 @@ function registrarDados() {
   ipcMain.handle("conta:criar", comTela((_e, email, senha) => entrou(conta.criar(email, senha))));
   ipcMain.handle("conta:google", comTela(() => entrou(conta.entrarComGoogle())));
   ipcMain.handle("conta:esqueci", comTela((_e, email) => conta.esqueciSenha(email)));
+  // PDV: no modo caixa, busca produtos e preços a cada 1 minuto (no completo, a cada 5).
+  ipcMain.handle("conta:modo-pdv", comTela((_e, ligado) => {
+    sincronizacao.definirIntervalo(ligado === true ? 60_000 : null);
+    return true;
+  }));
   ipcMain.handle("conta:sincronizar", comTela(async () => {
     await sincronizacao.sincronizar();
     return resumoConta();

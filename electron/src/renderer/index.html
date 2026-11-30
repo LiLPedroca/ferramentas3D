@@ -1205,6 +1205,105 @@
 
     <!-- Tela: financeiro -->
 
+    <main class="tela oculta pdv" id="tela-pdv">
+      <header class="pdv-topo">
+        <strong class="pdv-marca">PDV</strong>
+        <nav class="pdv-abas" aria-label="Partes do PDV">
+          <button type="button" data-pdv-aba="vender" aria-pressed="true">Vender</button>
+          <button type="button" data-pdv-aba="receber" aria-pressed="false">Receber</button>
+          <button type="button" data-pdv-aba="hoje" aria-pressed="false">Vendas de hoje</button>
+          <button type="button" data-pdv-aba="produtos" aria-pressed="false">Produtos</button>
+        </nav>
+        <span class="espaco"></span>
+        <span class="ajuda" id="pdv-sinc"></span>
+        <button type="button" class="botao-secundario" id="pdv-atualizar">Atualizar agora</button>
+        <button type="button" class="botao-secundario" id="pdv-fechar">Fechar PDV</button>
+      </header>
+      <div class="pdv-aviso" id="pdv-aviso" hidden>
+        <span id="pdv-aviso-texto"></span>
+        <button type="button" class="botao-secundario" id="pdv-aviso-recibo">Recibo</button>
+        <button type="button" class="botao-texto" id="pdv-aviso-fechar">Fechar</button>
+      </div>
+
+      <section class="pdv-vender" id="pdv-vender">
+        <div class="pdv-catalogo">
+          <div class="pdv-busca-linha">
+            <div class="entrada"><input id="pdv-busca" placeholder="Buscar produto" autocomplete="off" aria-label="Buscar produto" /></div>
+            <button type="button" class="botao-secundario" id="pdv-avulso">Item avulso</button>
+          </div>
+          <div class="pdv-grade" id="pdv-grade"></div>
+        </div>
+        <aside class="pdv-carrinho">
+          <div class="pdv-carrinho-topo"><h2>Carrinho</h2><button type="button" class="botao-texto" id="pdv-limpar">Limpar</button></div>
+          <div class="pdv-itens" id="pdv-itens"></div>
+          <p class="pdv-falta" id="pdv-falta"></p>
+          <label class="campo"><span>Cliente</span><select id="pdv-cliente" class="seletor"></select></label>
+          <button type="button" class="botao-texto pdv-novo-cliente" id="pdv-novo-cliente">+ Novo cliente</button>
+          <label class="campo"><span>Desconto</span><div class="entrada"><input id="pdv-desconto" inputmode="decimal" placeholder="0,00" /><em>R$</em></div></label>
+          <div class="pdv-total"><span>Total</span><strong id="pdv-total">R$ 0,00</strong></div>
+          <span class="ch-rotulo">Pagamento</span>
+          <div class="pdv-formas" id="pdv-formas" role="group" aria-label="Forma de pagamento"></div>
+          <p class="ajuda" id="pdv-receber-ajuda" hidden>A venda fica em contas a receber.</p>
+          <div class="pdv-divisao" id="pdv-divisao"></div>
+          <label class="campo" id="pdv-dinheiro-campo" hidden><span>Recebido em dinheiro</span><div class="entrada"><input id="pdv-dinheiro" inputmode="decimal" placeholder="0,00" /><em>R$</em></div></label>
+          <p class="pdv-troco" id="pdv-troco"></p>
+          <p class="erro" id="pdv-erro" role="alert"></p>
+          <button type="button" class="botao-primario pdv-finalizar" id="pdv-finalizar">Finalizar venda</button>
+        </aside>
+      </section>
+
+      <section class="pdv-secao" id="pdv-receber" hidden>
+        <div class="entrada"><input id="pdv-rec-busca" placeholder="Buscar cliente" autocomplete="off" aria-label="Buscar cliente" /></div>
+        <div class="pdv-lista" id="pdv-rec-lista"></div>
+      </section>
+
+      <section class="pdv-secao" id="pdv-hoje" hidden>
+        <p class="pdv-resumo" id="pdv-hoje-resumo"></p>
+        <div class="pdv-lista" id="pdv-hoje-lista"></div>
+      </section>
+
+      <section class="pdv-secao" id="pdv-produtos" hidden>
+        <div class="entrada"><input id="pdv-prod-busca" placeholder="Buscar produto" autocomplete="off" aria-label="Buscar produto" /></div>
+        <div class="pdv-lista" id="pdv-prod-lista"></div>
+      </section>
+    </main>
+
+    <dialog class="dialogo pdv-dialogo" id="dialogo-pdv-avulso" aria-labelledby="pdv-av-titulo">
+      <form id="form-pdv-avulso" novalidate>
+        <h2 id="pdv-av-titulo">Item avulso</h2>
+        <label class="campo"><span>Nome</span><div class="entrada"><input id="pdv-av-nome" maxlength="160" autocomplete="off" /></div></label>
+        <div class="linha">
+          <label class="campo"><span>Preço</span><div class="entrada"><input id="pdv-av-preco" inputmode="decimal" placeholder="0,00" /><em>R$</em></div></label>
+          <label class="campo"><span>Quantidade</span><div class="entrada"><input id="pdv-av-qtd" inputmode="numeric" /></div></label>
+        </div>
+        <p class="erro" id="pdv-av-erro" role="alert"></p>
+        <div class="pdv-dialogo-acoes"><button type="button" class="botao-secundario" id="pdv-av-cancelar">Cancelar</button><button type="submit" class="botao-primario">Adicionar</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="dialogo pdv-dialogo" id="dialogo-pdv-cliente" aria-labelledby="pdv-cli-titulo">
+      <form id="form-pdv-cliente" novalidate>
+        <h2 id="pdv-cli-titulo">Novo cliente</h2>
+        <label class="campo"><span>Nome</span><div class="entrada"><input id="pdv-cli-nome" maxlength="120" autocomplete="off" /></div></label>
+        <label class="campo"><span>Telefone (opcional)</span><div class="entrada"><input id="pdv-cli-telefone" inputmode="tel" autocomplete="off" /></div></label>
+        <p class="erro" id="pdv-cli-erro" role="alert"></p>
+        <div class="pdv-dialogo-acoes"><button type="button" class="botao-secundario" id="pdv-cli-cancelar">Cancelar</button><button type="submit" class="botao-primario">Cadastrar</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="dialogo pdv-dialogo" id="dialogo-pdv-receber" aria-labelledby="pdv-rc-h">
+      <form id="form-pdv-receber" novalidate>
+        <h2 id="pdv-rc-h">Receber</h2>
+        <p class="ajuda" id="pdv-rc-titulo"></p>
+        <div class="linha">
+          <label class="campo"><span>Valor</span><div class="entrada"><input id="pdv-rc-valor" inputmode="decimal" /><em>R$</em></div></label>
+          <label class="campo"><span>Forma</span><select id="pdv-rc-forma" class="seletor"></select></label>
+        </div>
+        <p class="erro" id="pdv-rc-erro" role="alert"></p>
+        <div class="pdv-dialogo-acoes"><button type="button" class="botao-secundario" id="pdv-rc-cancelar">Cancelar</button><button type="submit" class="botao-primario">Confirmar</button></div>
+      </form>
+    </dialog>
+
     <main class="tela oculta pagina" id="tela-financeiro">
       <div class="pagina-conteudo largo">
         <div class="aviso-revisao" id="fin-aviso-revisao" hidden>

@@ -23,6 +23,7 @@ import { iniciarEncaixes } from "./encaixes-tela.js";
 import { iniciarConfiguracoes } from "./configuracoes-tela.js";
 import { iniciarConta } from "./conta-tela.js";
 import { iniciarFinanceiro } from "./financeiro-tela.js";
+import { iniciarPdv, pdvLigado } from "./pdv-tela.js";
 import { iniciarImpressoes } from "./impressoes-tela.js";
 import { iniciarFilamentos } from "./filamentos-tela.js";
 import { iniciarInicio } from "./inicio-tela.js";
@@ -37,6 +38,7 @@ iniciarLaser();
 iniciarConfiguracoes();
 iniciarConta();
 iniciarFinanceiro();
+iniciarPdv();
 iniciarProdutos({ avisar: mostrarAviso, irPara });
 iniciarClientes();
 iniciarOrcamentos();
@@ -63,5 +65,6 @@ registrarAoAbrir("produtos", carregarProdutos);
 registrarAoAbrir("clientes", carregarClientes);
 registrarAoAbrir("visualizador", iniciarVisualizador);
 
-irPara("inicio");
+// Computador que ficou no modo caixa abre direto no PDV.
+irPara(pdvLigado() ? "pdv" : "inicio");
 carregarConfig();
