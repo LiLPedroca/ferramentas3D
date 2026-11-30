@@ -100,6 +100,15 @@ export const FERRAMENTAS = [
     tela: "inicial",
   },
   {
+    id: "letreiro",
+    grupo: "modelos",
+    titulo: "Letreiro com frase",
+    descricao: "Palavra grande com frase encaixada, em pé.",
+    categoria: "Modelos personalizados",
+    disponivel: true,
+    tela: "letreiro",
+  },
+  {
     id: "logo",
     grupo: "modelos",
     titulo: "2D para 3D",

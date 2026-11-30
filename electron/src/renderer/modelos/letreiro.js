@@ -27,7 +27,7 @@ export const FRASE_PADRAO = {
   arabesco: "espiral",
   posicaoArabesco: "nenhum",
 };
-export const ENFEITE_LETREIRO = { forma: "heart", tamanho: 30, espessura: 6, x: 0, y: 0, giro: 0, cor: HEX.vermelho };
+export const ENFEITE_LETREIRO = { forma: "heart", tamanho: 30, espessura: 6, x: 0, y: 0, giro: 0, cor: HEX.branco };
 
 export const LIMITES_LETREIRO = {
   altura: [30, 250],
@@ -71,10 +71,10 @@ export const MODELOS_LETREIRO = {
     nome: "Para sempre amor",
     opcoes: {
       palavra: "AMOR",
-      altura: 85,
+      altura: 70,
       corPalavra: HEX.vermelho,
       frases: [
-        { ...FRASE_PADRAO, texto: "para sempre", tamanho: 34, x: 0, y: 34, giro: -4 },
+        { ...FRASE_PADRAO, texto: "para sempre", tamanho: 32, x: 0, y: 24, giro: -4 },
         { ...FRASE_PADRAO, ligado: false },
       ],
     },
@@ -288,6 +288,7 @@ export function solidosDoLetreiro(M, guardar, fontes, o) {
     espessura: o.espessura,
     folga: o.folga,
     avisos,
+    nomeBase: "palavra",
   });
   const cortar = (sec, rotulo) => {
     const cortada = acimaDosPes(M, guardar, sec, pes);

@@ -1782,6 +1782,212 @@
     </main>
 
     <!-- Tela: Inicial decorativa com nome -->
+    <main class="tela oculta pagina" id="tela-letreiro">
+      <div class="pagina-conteudo largo">
+        <div class="modelo-trabalho">
+          <aside class="painel modelo-opcoes ch-painel">
+            <nav class="ch-abas" aria-label="Partes do letreiro">
+              <button type="button" data-alvo="lt-sec-modelos">Modelos</button>
+              <button type="button" data-alvo="lt-sec-palavra">Palavra</button>
+              <button type="button" data-alvo="lt-sec-frase-1">Frase</button>
+              <button type="button" data-alvo="lt-sec-frase-2">Frase 2</button>
+              <button type="button" data-alvo="lt-sec-enfeites">Enfeites</button>
+              <button type="button" data-alvo="lt-sec-impressao">Impressão</button>
+            </nav>
+            <div class="ch-rolagem">
+              <section id="lt-sec-modelos">
+                <h2 class="ch-titulo">Começar de um modelo</h2>
+                <div class="lt-modelos" id="lt-modelos" role="group" aria-label="Modelos prontos"></div>
+              </section>
+
+              <section id="lt-sec-palavra">
+                <h2 class="ch-titulo">Palavra</h2>
+                <div class="linha">
+                  <label class="campo">
+                    <span>Texto</span>
+                    <div class="entrada"><input id="lt-palavra" maxlength="16" autocomplete="off" /></div>
+                  </label>
+                  <div class="campo">
+                    <span>Fonte</span>
+                    <button type="button" class="ch-fonte" id="lt-fonte-palavra"></button>
+                  </div>
+                </div>
+                <div class="linha">
+                  <label class="campo">
+                    <span>Altura</span>
+                    <div class="entrada"><input id="lt-altura" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Espessura</span>
+                    <div class="entrada"><input id="lt-espessura" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                </div>
+                <span class="ch-rotulo">Cor</span>
+                <div class="ch-paleta" id="lt-paleta-palavra"></div>
+              </section>
+
+              <section id="lt-sec-frase-1">
+                <h2 class="ch-titulo">Frase</h2>
+                <div id="lt-campos-1">
+                  <label class="campo">
+                    <span>Texto</span>
+                    <div class="entrada"><input id="lt-texto-1" maxlength="40" autocomplete="off" title="Pode usar emoji: ❤ ⭐ ✝ 🙏 🌸 👑" /></div>
+                  </label>
+                  <p class="ajuda">Pode pôr emoji, como ❤ ⭐ ✝ 🙏.</p>
+                  <div class="campo">
+                    <span>Fonte</span>
+                    <button type="button" class="ch-fonte" id="lt-fonte-1"></button>
+                  </div>
+                  <div class="linha">
+                  <label class="campo">
+                    <span>Tamanho</span>
+                    <div class="entrada"><input id="lt-tamanho-1" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Espessura</span>
+                    <div class="entrada"><input id="lt-esp-1" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  </div>
+                  <div class="linha">
+                  <label class="campo">
+                    <span>Posição X</span>
+                    <div class="entrada"><input id="lt-x-1" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Posição Y</span>
+                    <div class="entrada"><input id="lt-y-1" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  </div>
+                  <label class="campo">
+                    <span>Giro</span>
+                    <div class="entrada"><input id="lt-giro-1" inputmode="decimal" /><em>°</em></div>
+                  </label>
+                  <span class="ch-rotulo">Cor</span>
+                  <div class="ch-paleta" id="lt-paleta-1"></div>
+                  <span class="ch-rotulo">Arabesco</span>
+                  <div class="ch-estilos" role="group" aria-label="Arabesco">
+                    <button type="button" data-lt-posicao="nenhum" data-frase="1">Nenhum</button>
+                    <button type="button" data-lt-posicao="embaixo" data-frase="1">Embaixo</button>
+                    <button type="button" data-lt-posicao="lados" data-frase="1">Dos lados</button>
+                  </div>
+                  <div class="lt-arabescos" id="lt-arabescos-1" role="group" aria-label="Desenho do arabesco"></div>
+                </div>
+              </section>
+
+              <section id="lt-sec-frase-2">
+                <h2 class="ch-titulo">Frase 2</h2>
+                <label class="chave-linha"><input type="checkbox" class="chave" role="switch" id="lt-ligado-2" /> Usar uma segunda frase</label>
+                <div id="lt-campos-2" hidden>
+                  <label class="campo">
+                    <span>Texto</span>
+                    <div class="entrada"><input id="lt-texto-2" maxlength="40" autocomplete="off" title="Pode usar emoji: ❤ ⭐ ✝ 🙏 🌸 👑" /></div>
+                  </label>
+                  <p class="ajuda">Pode pôr emoji, como ❤ ⭐ ✝ 🙏.</p>
+                  <div class="campo">
+                    <span>Fonte</span>
+                    <button type="button" class="ch-fonte" id="lt-fonte-2"></button>
+                  </div>
+                  <div class="linha">
+                  <label class="campo">
+                    <span>Tamanho</span>
+                    <div class="entrada"><input id="lt-tamanho-2" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Espessura</span>
+                    <div class="entrada"><input id="lt-esp-2" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  </div>
+                  <div class="linha">
+                  <label class="campo">
+                    <span>Posição X</span>
+                    <div class="entrada"><input id="lt-x-2" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Posição Y</span>
+                    <div class="entrada"><input id="lt-y-2" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                  </div>
+                  <label class="campo">
+                    <span>Giro</span>
+                    <div class="entrada"><input id="lt-giro-2" inputmode="decimal" /><em>°</em></div>
+                  </label>
+                  <span class="ch-rotulo">Cor</span>
+                  <div class="ch-paleta" id="lt-paleta-2"></div>
+                  <span class="ch-rotulo">Arabesco</span>
+                  <div class="ch-estilos" role="group" aria-label="Arabesco">
+                    <button type="button" data-lt-posicao="nenhum" data-frase="2">Nenhum</button>
+                    <button type="button" data-lt-posicao="embaixo" data-frase="2">Embaixo</button>
+                    <button type="button" data-lt-posicao="lados" data-frase="2">Dos lados</button>
+                  </div>
+                  <div class="lt-arabescos" id="lt-arabescos-2" role="group" aria-label="Desenho do arabesco"></div>
+                </div>
+              </section>
+
+              <section id="lt-sec-enfeites">
+                <h2 class="ch-titulo">Enfeites</h2>
+                <div class="ch-estilos in-formas" role="group" aria-label="Adicionar enfeite">
+                  <button type="button" id="lt-add-figura">Escolher figura</button>
+                  <button type="button" id="lt-add-imagem">Minha imagem</button>
+                </div>
+                <input type="file" id="lt-imagem-arquivo" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif" hidden />
+                <p class="ajuda">Arraste a frase ou o enfeite na prévia.</p>
+                <div id="lt-lista-enfeites"></div>
+              </section>
+
+              <section id="lt-sec-impressao">
+                <h2 class="ch-titulo">Impressão</h2>
+                <div class="ch-estilos" role="group" aria-label="Material">
+                  <button type="button" data-lt-material="PLA">PLA</button>
+                  <button type="button" data-lt-material="PETG">PETG</button>
+                </div>
+                <div class="linha">
+                  <label class="campo">
+                    <span>Preenchimento</span>
+                    <div class="entrada"><input id="lt-preenchimento" inputmode="decimal" /><em>%</em></div>
+                  </label>
+                  <label class="campo">
+                    <span>Folga do encaixe</span>
+                    <div class="entrada"><input id="lt-folga" inputmode="decimal" /><em>mm</em></div>
+                  </label>
+                </div>
+                <p class="ajuda">Folga entre a frase e o rebaixo da palavra. Se a frase não entrar, aumente.</p>
+                <label class="chave-linha"><input type="checkbox" class="chave" role="switch" id="lt-frente-mesa" /> Imprimir com a frente na mesa</label>
+                <div class="in-virar" id="lt-virar-pecas">
+                  <label class="in-virar-item"><input type="checkbox" id="lt-virar-palavra" /> Palavra</label>
+                  <label class="in-virar-item"><input type="checkbox" id="lt-virar-frase" /> Frase</label>
+                  <label class="in-virar-item"><input type="checkbox" id="lt-virar-enfeites" /> Enfeites</label>
+                </div>
+              </section>
+            </div>
+          </aside>
+          <section class="painel modelo-previa">
+            <div class="palco-modelo">
+              <div class="ch-3d" id="lt-3d"></div>
+            </div>
+            <div class="ch-barra">
+              <span class="cliente-sub" id="lt-medidas"></span>
+              <div class="ch-grupo">
+                <button type="button" class="ch-mini" id="lt-zoom-menos" aria-label="Diminuir zoom">−</button>
+                <button type="button" class="ch-mini" id="lt-ajustar">Ajustar à tela</button>
+                <button type="button" class="ch-mini" id="lt-zoom-mais" aria-label="Aumentar zoom">+</button>
+              </div>
+            </div>
+            <p class="ch-status" id="lt-status" role="status"></p>
+            <div class="modelo-rodape">
+              <span class="cliente-sub">Cada peça sai numa placa: imprima uma de cada vez, sem AMS.</span>
+              <div class="acoes-form">
+                <button type="button" class="botao-secundario" id="lt-salvar-modelo" disabled>Salvar modelo</button>
+                <button type="button" class="botao-secundario" id="lt-custo" disabled>Calcular custo</button>
+                <button type="button" class="botao-secundario" id="lt-stl" disabled>Salvar STL</button>
+                <button type="button" class="botao-secundario" id="lt-3mf" disabled>Salvar 3MF</button>
+                <button type="button" class="botao-primario" id="lt-fatiador" disabled>Abrir no fatiador</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
     <main class="tela oculta pagina" id="tela-inicial">
       <div class="pagina-conteudo largo">
         <div class="modelo-trabalho">

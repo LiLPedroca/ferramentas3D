@@ -63,7 +63,7 @@ export function volumeImpresso(volume, area, preenchimento = 15) {
 
 // Parte da peça plana que não encosta na base ficaria no ar: liga cada uma à parte mais próxima com uma
 // ponte, até todas encostarem. As que encostam (mesmo pouco) não ganham ponte: encaixam no seu rebaixo.
-export function ligarSoltas(M, guardar, sec, secBase, rotulo = "O nome") {
+export function ligarSoltas(M, guardar, sec, secBase, rotulo = "O nome", nomeBase = "letra") {
   const C = M.CrossSection;
   const amostra = (p) => {
     const todos = p.toPolygons().flat();
@@ -89,14 +89,14 @@ export function ligarSoltas(M, guardar, sec, secBase, rotulo = "O nome") {
     const ponta = (q) => guardar(guardar(C.circle(1.2, 32)).translate(q));
     sec = guardar(sec.add(guardar(C.hull([ponta(melhor.a), ponta(melhor.b)]))));
   }
-  throw new Error(`${rotulo} tem partes demais fora da letra. Mude a posição.`);
+  throw new Error(`${rotulo} tem partes demais fora da ${nomeBase}. Mude a posição.`);
 }
 
 // Encaixe das peças planas na base (sólido de 0 a "espessura", seção secBase).
 // Cada peça: chapa apoiada REBAIXO abaixo da face; a base ganha o rebaixo com a folga. As primeiras
 // peças ficam inteiras; a que passa embaixo de outra já encaixada é recortada.
 // contorno (só a Inicial): { miolo, calcos, fundo } → a peça desce até o fundo dentro da letra vazada.
-export function criarEncaixe(M, guardar, { base, secBase, espessura, folga, avisos, contorno = null }) {
+export function criarEncaixe(M, guardar, { base, secBase, espessura, folga, avisos, contorno = null, nomeBase = "letra" }) {
   const apoio = espessura - REBAIXO;
   let solidoBase = base;
   let ocupado = null;
@@ -110,10 +110,10 @@ export function criarEncaixe(M, guardar, { base, secBase, espessura, folga, avis
     }
     if (sec.area() < 1) throw new Error(`${rotulo} fica todo embaixo de outra peça. Mude a posição.`);
     // partes que encostam na base ficam soltas (cada uma no seu encaixe); só as que não encostam ganham ponte
-    sec = ligarSoltas(M, guardar, sec, secBase, rotulo);
+    sec = ligarSoltas(M, guardar, sec, secBase, rotulo, nomeBase);
     const encosta = guardar(sec.intersect(secBase));
-    if (encosta.area() < 1) throw new Error(`${rotulo} não encosta na letra. Mude a posição.`);
-    if (encosta.area() < 0.3 * sec.area()) avisos.push(`${rotulo} encosta pouco na letra: use cola.`);
+    if (encosta.area() < 1) throw new Error(`${rotulo} não encosta na ${nomeBase}. Mude a posição.`);
+    if (encosta.area() < 0.3 * sec.area()) avisos.push(`${rotulo} encosta pouco na ${nomeBase}: use cola.`);
     solidoBase = guardar(solidoBase.subtract(extrudar(guardar, guardar(encosta.offset(folga / 2, "Round", 2, 32)), apoio, espessura + 1)));
     let solido = extrudar(guardar, sec, apoio, apoio + espessuraPeca);
     if (contorno) {

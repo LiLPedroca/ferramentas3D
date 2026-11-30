@@ -6,17 +6,13 @@ import { densidadeDoMaterial } from "./modelos/estimativa.js";
 import { gerar3mfVarios } from "./modelos/exportar.js";
 import { carregarFonte } from "./modelos/fontes.js";
 import { geometriaDaMalha } from "./modelos/geometria.js";
-import { abrirImagem } from "./imagem-arquivo.js";
-import { CATEGORIAS_ENFEITE, caminhoDoIcone, FORMAS_ENFEITE, ICONES_ENFEITE, lacosDaImagem } from "./modelos/enfeites.js";
+import { FORMAS_ENFEITE } from "./modelos/enfeites.js";
 import { ENFEITE_PADRAO, gerarInicial, iniciaisDoNome, LIMITES_INICIAL, MAX_ENFEITES, objetosDoInicial, PADRAO_INICIAL, textoDasMedidas, VIRAR_PADRAO } from "./modelos/inicial.js";
-import { coresDoSvg } from "./modelos/logo.js";
 import { motorDaTela } from "./modelos/manifold.js";
 import { criarPrevia } from "./modelos/previa3d.js";
 import { miniatura } from "./modelos/previa2d.js";
-import { criarPaleta, escolherFonte, marcarPaleta, mostrarFonte, registrarAbridor, salvarEmMeusModelos } from "./modelos-ui.js";
+import { criarPaleta, enfeiteDaImagem, escolherFigura, escolherFonte, marcarPaleta, mostrarFonte, registrarAbridor, salvarEmMeusModelos } from "./modelos-ui.js";
 import { estado, mostrarAviso, registrarAoAbrir } from "./shell.js";
-import { el } from "./util-tela.js";
-import { vetorizar } from "./vetorizar.js";
 
 const $ = (id) => document.getElementById(id);
 const formatar = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -44,7 +40,6 @@ function virarLembrado() {
   }
 }
 const CAMPOS_VIRAR = { "in-virar-letra": "letra", "in-virar-nome": "nome", "in-virar-enfeites": "enfeites" };
-const LADO_IMAGEM = 600; // a imagem do usuário é reduzida antes de vetorizar
 
 let opcoes = { ...structuredClone(PADRAO_INICIAL), virar: virarLembrado() };
 let modelo = null;
@@ -208,79 +203,13 @@ function adicionarEnfeite(forma, extra = {}) {
   mudar({ enfeites: [...opcoes.enfeites, lugarDoEnfeite(forma, extra)] });
 }
 
-// ---------- Janela das figuras ----------
-let escolherFigura = null;
-const semAcento = (t) => t.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
-function iconeSvg(id) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 256 256");
-  svg.setAttribute("aria-hidden", "true");
-  const caminho = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  caminho.setAttribute("d", caminhoDoIcone(id));
-  svg.append(caminho);
-  return svg;
-}
-
-function listarFiguras() {
-  const busca = semAcento($("enfeites-busca").value.trim());
-  const blocos = [];
-  for (const categoria of CATEGORIAS_ENFEITE) {
-    const ids = categoria.ids.filter((id) => !busca || semAcento(ICONES_ENFEITE[id].nome).includes(busca) || semAcento(categoria.nome).includes(busca));
-    if (!ids.length) continue;
-    blocos.push(el("h3", "fontes-categoria", categoria.nome));
-    const grade = el("div", "enfeites-grade");
-    for (const id of ids) {
-      const b = el("button", "enfeites-item");
-      b.type = "button";
-      b.title = ICONES_ENFEITE[id].nome;
-      b.dataset.figura = id;
-      b.append(iconeSvg(id), el("span", "", ICONES_ENFEITE[id].nome));
-      b.addEventListener("click", () => fecharFiguras(id));
-      grade.append(b);
-    }
-    blocos.push(grade);
-  }
-  if (!blocos.length) blocos.push(el("p", "ajuda", "Nenhuma figura com esse nome."));
-  $("enfeites-lista").replaceChildren(...blocos);
-}
-
-function fecharFiguras(id) {
-  if ($("dialogo-enfeites").open) $("dialogo-enfeites").close();
-  const r = escolherFigura;
-  escolherFigura = null;
-  r?.(id);
-}
-
-function abrirFiguras() {
-  fecharFiguras(null);
-  $("enfeites-busca").value = "";
-  listarFiguras();
-  $("dialogo-enfeites").showModal();
-  $("enfeites-busca").focus();
-  return new Promise((r) => {
-    escolherFigura = r;
-  });
-}
-
 // ---------- Minha imagem ----------
-// A imagem vira uma silhueta numa cor só (o fundo sai), guardada nas opções.
 async function carregarImagem(arquivo) {
   try {
     status("Lendo a imagem…");
-    const bitmap = await abrirImagem(arquivo);
-    const escala = Math.min(1, LADO_IMAGEM / Math.max(bitmap.width, bitmap.height));
-    const w = Math.max(1, Math.round(bitmap.width * escala));
-    const h = Math.max(1, Math.round(bitmap.height * escala));
-    const canvas = new OffscreenCanvas(w, h);
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(bitmap, 0, 0, w, h);
-    const imagem = { width: w, height: h, data: ctx.getImageData(0, 0, w, h).data };
-    const { svg } = vetorizar(imagem, { modo: "cores", cores: 4, detalhe: "medio", suavizar: true, removerFundo: true });
-    const lacos = lacosDaImagem(await motorDaTela(), coresDoSvg(svg));
-    adicionarEnfeite("imagem", { lacos, nomeImagem: arquivo.name });
+    adicionarEnfeite("imagem", await enfeiteDaImagem(arquivo));
   } catch (erro) {
-    status(erro?.message?.startsWith("A imagem") ? erro.message : "Não foi possível usar essa imagem. Use PNG, JPEG, WebP ou HEIC.", true);
+    status(erro.message, true);
   }
 }
 
@@ -496,12 +425,9 @@ export function iniciarInicial() {
   for (const b of document.querySelectorAll("[data-in-montagem]")) b.addEventListener("click", () => mudar({ montagem: b.dataset.inMontagem }));
   for (const b of document.querySelectorAll("[data-in-material]")) b.addEventListener("click", () => mudar({ material: b.dataset.inMaterial }));
   $("in-add-figura").addEventListener("click", async () => {
-    const id = await abrirFiguras();
+    const id = await escolherFigura();
     if (id) adicionarEnfeite(id);
   });
-  $("enfeites-busca").addEventListener("input", listarFiguras);
-  $("enfeites-fechar").addEventListener("click", () => fecharFiguras(null));
-  $("dialogo-enfeites").addEventListener("close", () => fecharFiguras(null));
   $("in-add-imagem").addEventListener("click", () => $("in-imagem-arquivo").click());
   $("in-imagem-arquivo").addEventListener("change", () => {
     const arquivo = $("in-imagem-arquivo").files[0];

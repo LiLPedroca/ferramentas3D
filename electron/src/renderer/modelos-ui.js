@@ -4,6 +4,11 @@ import { CATEGORIAS_FONTES, familiaCss, FONTES, numeroDaFonte } from "./modelos/
 import { guardarMaterial, materialAtual } from "./modelos/projeto-fatiador.js";
 import { el } from "./util-tela.js";
 import { CORES_PRONTAS, corPronta } from "./modelos/cores-prontas.js";
+import { abrirImagem } from "./imagem-arquivo.js";
+import { CATEGORIAS_ENFEITE, caminhoDoIcone, ICONES_ENFEITE, lacosDaImagem } from "./modelos/enfeites.js";
+import { coresDoSvg } from "./modelos/logo.js";
+import { motorDaTela } from "./modelos/manifold.js";
+import { vetorizar } from "./vetorizar.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -233,4 +238,87 @@ export function iniciarModelosUi() {
   $("fontes-busca").addEventListener("input", listarFontes);
   $("fontes-fechar").addEventListener("click", () => fechar(null));
   $("dialogo-fontes").addEventListener("close", () => fechar(null));
+}
+
+// ---------- Figuras dos enfeites (Inicial decorativa e Letreiro) ----------
+let responderFigura = null;
+let janelaLigada = false;
+const semAcento = (t) => t.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+function iconeSvg(id) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 256 256");
+  svg.setAttribute("aria-hidden", "true");
+  const caminho = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  caminho.setAttribute("d", caminhoDoIcone(id));
+  svg.append(caminho);
+  return svg;
+}
+
+function listarFiguras() {
+  const busca = semAcento($("enfeites-busca").value.trim());
+  const blocos = [];
+  for (const categoria of CATEGORIAS_ENFEITE) {
+    const ids = categoria.ids.filter((id) => !busca || semAcento(ICONES_ENFEITE[id].nome).includes(busca) || semAcento(categoria.nome).includes(busca));
+    if (!ids.length) continue;
+    blocos.push(el("h3", "fontes-categoria", categoria.nome));
+    const grade = el("div", "enfeites-grade");
+    for (const id of ids) {
+      const b = el("button", "enfeites-item");
+      b.type = "button";
+      b.title = ICONES_ENFEITE[id].nome;
+      b.dataset.figura = id;
+      b.append(iconeSvg(id), el("span", "", ICONES_ENFEITE[id].nome));
+      b.addEventListener("click", () => fecharFiguras(id));
+      grade.append(b);
+    }
+    blocos.push(grade);
+  }
+  if (!blocos.length) blocos.push(el("p", "ajuda", "Nenhuma figura com esse nome."));
+  $("enfeites-lista").replaceChildren(...blocos);
+}
+
+function fecharFiguras(id) {
+  if ($("dialogo-enfeites").open) $("dialogo-enfeites").close();
+  const r = responderFigura;
+  responderFigura = null;
+  r?.(id);
+}
+
+// Abre a janela das figuras; devolve o id escolhido ou null.
+export function escolherFigura() {
+  if (!janelaLigada) {
+    janelaLigada = true;
+    $("enfeites-busca").addEventListener("input", listarFiguras);
+    $("enfeites-fechar").addEventListener("click", () => fecharFiguras(null));
+    $("dialogo-enfeites").addEventListener("close", () => fecharFiguras(null));
+  }
+  fecharFiguras(null);
+  $("enfeites-busca").value = "";
+  listarFiguras();
+  $("dialogo-enfeites").showModal();
+  $("enfeites-busca").focus();
+  return new Promise((r) => {
+    responderFigura = r;
+  });
+}
+
+// "Minha imagem": a imagem vira uma silhueta numa cor só (o fundo sai). Devolve { lacos, nomeImagem }
+// para o enfeite; erro com mensagem pronta para mostrar.
+const LADO_IMAGEM = 600; // a imagem é reduzida antes de vetorizar
+export async function enfeiteDaImagem(arquivo) {
+  let imagem;
+  try {
+    const bitmap = await abrirImagem(arquivo);
+    const escala = Math.min(1, LADO_IMAGEM / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * escala));
+    const h = Math.max(1, Math.round(bitmap.height * escala));
+    const ctx = new OffscreenCanvas(w, h).getContext("2d");
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    imagem = { width: w, height: h, data: ctx.getImageData(0, 0, w, h).data };
+  } catch {
+    throw new Error("Não foi possível usar essa imagem. Use PNG, JPEG, WebP ou HEIC.");
+  }
+  const { svg } = vetorizar(imagem, { modo: "cores", cores: 4, detalhe: "medio", suavizar: true, removerFundo: true });
+  return { lacos: lacosDaImagem(await motorDaTela(), coresDoSvg(svg)), nomeImagem: arquivo.name };
 }
