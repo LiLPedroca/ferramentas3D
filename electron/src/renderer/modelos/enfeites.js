@@ -1,7 +1,13 @@
-// Enfeites da Inicial decorativa: figuras planas (desenhos nossos, feitos com círculos e polígonos).
-// Cada figura sai com ~100 de altura em volta da origem; colocar() deixa na altura, posição e giro pedidos.
+// Enfeites da Inicial decorativa: ícones do catálogo (Phosphor, ver enfeites-catalogo.js), a imagem
+// do próprio usuário ("Minha imagem") e as 6 figuras antigas (feitas com círculos; saíram da tela na
+// v0.85, mas os modelos salvos com elas continuam abrindo).
+// colocar() deixa cada figura na altura, posição e giro pedidos.
+import { CATEGORIAS_ENFEITE, ICONES_ENFEITE } from "./enfeites-catalogo.js";
+import { comEscopo } from "./manifold.js";
 
-export const FORMAS_ENFEITE = {
+export { CATEGORIAS_ENFEITE, ICONES_ENFEITE };
+
+export const FORMAS_ANTIGAS = {
   coroa: { nome: "Coroa" },
   coracao: { nome: "Coração" },
   nuvem: { nome: "Nuvem" },
@@ -9,6 +15,15 @@ export const FORMAS_ENFEITE = {
   flor: { nome: "Flor" },
   borboleta: { nome: "Borboleta" },
 };
+
+export const FORMAS_ENFEITE = {
+  ...FORMAS_ANTIGAS,
+  ...Object.fromEntries(Object.entries(ICONES_ENFEITE).map(([id, { nome }]) => [id, { nome }])),
+  imagem: { nome: "Minha imagem" },
+};
+
+// limites da "Minha imagem" guardada nas opções (laços em décimos, como os do catálogo)
+export const LIMITE_IMAGEM = { lacos: 400, pontos: 20000 };
 
 const circulo = (C, guardar, x, y, r) => guardar(guardar(C.circle(r, 64)).translate([x, y]));
 
@@ -89,9 +104,73 @@ export function colocar(guardar, sec, altura, x = 0, y = 0, giro = 0) {
   return guardar(girada.translate([x, y]));
 }
 
-// enfeite: { forma, tamanho, x, y, giro }
-export function secaoDoEnfeite(M, guardar, enfeite) {
+// laços em décimos ([x0, y0, x1, y1, ...]) → seção. NonZero: os furos do Phosphor vêm na volta contrária.
+function secaoDosLacos(M, guardar, lacos) {
+  const poligonos = lacos.map((l) => {
+    const pts = [];
+    for (let i = 0; i + 1 < l.length; i += 2) pts.push([l[i] / 10, l[i + 1] / 10]);
+    return pts;
+  });
+  return guardar(new M.CrossSection(poligonos, "NonZero"));
+}
+
+// Confere os laços da "Minha imagem" (vêm das opções salvas). Devolve os laços ou lança erro.
+export function validarLacos(lacos, rotulo) {
+  const ok =
+    Array.isArray(lacos) &&
+    lacos.length > 0 &&
+    lacos.length <= LIMITE_IMAGEM.lacos &&
+    lacos.every((l) => Array.isArray(l) && l.length >= 6 && l.length % 2 === 0 && l.every(Number.isFinite)) &&
+    lacos.reduce((t, l) => t + l.length / 2, 0) <= LIMITE_IMAGEM.pontos;
+  if (!ok) throw new Error(`${rotulo}: imagem inválida. Escolha a imagem de novo.`);
+  return lacos.map((l) => l.map(Math.round));
+}
+
+// Desenho de um enfeite (sem posição): { forma, lacos? }
+export function desenhoDoEnfeite(M, guardar, enfeite) {
+  if (enfeite.forma === "imagem") return secaoDosLacos(M, guardar, enfeite.lacos ?? []);
+  const icone = ICONES_ENFEITE[enfeite.forma];
+  if (icone) return secaoDosLacos(M, guardar, icone.lacos);
   const desenho = DESENHOS[enfeite.forma];
   if (!desenho) throw new Error("Figura de enfeite inválida.");
-  return colocar(guardar, desenho(M.CrossSection, guardar), enfeite.tamanho, enfeite.x, enfeite.y, enfeite.giro);
+  return desenho(M.CrossSection, guardar);
+}
+
+// enfeite: { forma, tamanho, x, y, giro, lacos? }
+export function secaoDoEnfeite(M, guardar, enfeite) {
+  const sec = desenhoDoEnfeite(M, guardar, enfeite);
+  if (sec.area() < 0.01) throw new Error("O enfeite ficou vazio.");
+  return colocar(guardar, sec, enfeite.tamanho, enfeite.x, enfeite.y, enfeite.giro);
+}
+
+// Contornos da imagem do usuário (coresDoSvg: [{ cor, formas: [[externo, ...furos]] }], arte com 100
+// de largura, Y para cima) → silhueta numa cor só, em laços de décimos. Manchas muito pequenas saem.
+export function lacosDaImagem(M, cores) {
+  return comEscopo(M, (guardar) => {
+    const C = M.CrossSection;
+    const formas = cores.flatMap((c) => c.formas).map((lacos) => guardar(new C(lacos, "EvenOdd")));
+    if (!formas.length) throw new Error("A imagem ficou vazia. Tente outra imagem.");
+    const tudo = guardar(guardar(C.union(formas)).simplify(0.05));
+    const total = tudo.area();
+    const pedacos = tudo.decompose().map(guardar).filter((p) => p.area() >= Math.max(0.5, total * 0.002));
+    if (!pedacos.length || total < 1) throw new Error("A imagem ficou vazia. Tente outra imagem.");
+    const sec = guardar(C.union(pedacos));
+    const lacos = sec.toPolygons().map((l) => l.flatMap(([x, y]) => [Math.round(x * 10), Math.round(y * 10)]));
+    const pontos = lacos.reduce((t, l) => t + l.length / 2, 0);
+    if (lacos.length > LIMITE_IMAGEM.lacos || pontos > LIMITE_IMAGEM.pontos) throw new Error("A imagem tem detalhes demais. Use uma imagem mais simples.");
+    return lacos;
+  });
+}
+
+// Caminho SVG ("M..L..Z") de uma figura, para os botões da janela (quadro 0–256, Y para baixo).
+export function caminhoDoIcone(id) {
+  const icone = ICONES_ENFEITE[id];
+  if (!icone) return "";
+  return icone.lacos
+    .map((l) => {
+      let d = "";
+      for (let i = 0; i + 1 < l.length; i += 2) d += `${i ? "L" : "M"}${l[i] / 10} ${256 - l[i + 1] / 10}`;
+      return `${d}Z`;
+    })
+    .join("");
 }

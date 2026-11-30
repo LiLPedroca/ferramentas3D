@@ -5,8 +5,8 @@ import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { gerar3mfVarios } from "../src/renderer/modelos/exportar.js";
 import { comEscopo, carregarManifold } from "../src/renderer/modelos/manifold.js";
-import { FORMAS_ENFEITE, secaoDoEnfeite } from "../src/renderer/modelos/enfeites.js";
-import { FUNDO, REBAIXO, gerarInicial, objetosDoInicial, secaoDoNome, textoDasMedidas, solidosDoInicial, validarOpcoesInicial, volumeImpresso } from "../src/renderer/modelos/inicial.js";
+import { CATEGORIAS_ENFEITE, FORMAS_ANTIGAS, ICONES_ENFEITE, lacosDaImagem, secaoDoEnfeite } from "../src/renderer/modelos/enfeites.js";
+import { FUNDO, REBAIXO, gerarInicial, MAXIMO, objetosDoInicial, pecasViradas, secaoDoNome, textoDasMedidas, solidosDoInicial, validarOpcoesInicial, volumeImpresso } from "../src/renderer/modelos/inicial.js";
 
 const pastaFontes = join(__dirname, "..", "src", "renderer", "assets", "fontes");
 const fontes = new Map();
@@ -82,8 +82,8 @@ describe("duas iniciais", () => {
   });
   it("as duas letras ficam encostadas, numa peça só, com a altura pedida", () => {
     const [pecas, largura, larguraA, sobre] = comEscopo(M, (guardar) => {
-      const umaSo = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial({ ...soLetra, inicial: "A", montagem: "nenhuma" }));
-      const s = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial({ ...soLetra, inicial: "AC", montagem: "nenhuma" }));
+      const umaSo = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial({ ...soLetra, inicial: "A", altura: 150, montagem: "nenhuma" }));
+      const s = solidosDoInicial(M, guardar, fontes, validarOpcoesInicial({ ...soLetra, inicial: "AC", altura: 150, montagem: "nenhuma" }));
       const b = s.secLetra.bounds();
       const a = umaSo.secLetra.bounds();
       return [s.secLetra.decompose().map(guardar).length, b.max[0] - b.min[0], a.max[0] - a.min[0], b.max[1] - b.min[1]];
@@ -91,7 +91,7 @@ describe("duas iniciais", () => {
     expect(pecas).toBe(1);
     expect(largura).toBeGreaterThan(larguraA * 1.4);
     expect(largura).toBeLessThan(larguraA * 2.1);
-    expect(sobre).toBeCloseTo(200, 0);
+    expect(sobre).toBeCloseTo(150, 0);
   });
   it("duas letras: malha fechada no Sólido e no Contorno", () => {
     for (const estilo of ["solido", "contorno"]) {
@@ -333,9 +333,9 @@ describe("impressão: folga, material e preenchimento", () => {
 describe("enfeites", () => {
   const enfeite = (extra = {}) => ({ forma: "coracao", tamanho: 50, espessura: 6, x: 0, y: 40, giro: 0, cor: "#e03a3a", ...extra });
 
-  it("as 6 figuras: uma peça só, com a altura pedida", () => {
-    expect(Object.keys(FORMAS_ENFEITE)).toEqual(["coroa", "coracao", "nuvem", "estrela", "flor", "borboleta"]);
-    for (const forma of Object.keys(FORMAS_ENFEITE)) {
+  it("as 6 figuras antigas (modelos salvos): uma peça só, com a altura pedida", () => {
+    expect(Object.keys(FORMAS_ANTIGAS)).toEqual(["coroa", "coracao", "nuvem", "estrela", "flor", "borboleta"]);
+    for (const forma of Object.keys(FORMAS_ANTIGAS)) {
       const [pecas, altura] = comEscopo(M, (guardar) => {
         const sec = secaoDoEnfeite(M, guardar, { forma, tamanho: 40, x: 0, y: 0, giro: 0 });
         const b = sec.bounds();
@@ -435,5 +435,127 @@ describe("correções da revisão", () => {
     expect(gramas).toBeGreaterThan(110);
     expect(gramas).toBeLessThan(150);
     expect(texto).toMatch(/2 peças/);
+  });
+});
+
+describe("v0.85: frente na mesa, altura que cabe e enfeites novos", () => {
+  const enfeite = (extra = {}) => ({ forma: "heart", tamanho: 50, espessura: 6, x: 0, y: 40, giro: 0, cor: "#e03a3a", ...extra });
+  const pontosEmZ = (g, z) => {
+    const p = g.getAttribute("position");
+    let n = 0;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) - z) < 1e-3) n++;
+    return n;
+  };
+
+  it("padrão: frente na mesa ligada para letra, nome e enfeites", () => {
+    expect(validarOpcoesInicial({}).virar).toEqual({ ligado: true, letra: true, nome: true, enfeites: true });
+    expect(pecasViradas(validarOpcoesInicial({}))).toEqual({ letra: true, nome: true, enfeites: true });
+    expect(pecasViradas(validarOpcoesInicial({ virar: { ligado: false } }))).toEqual({ letra: false, nome: false, enfeites: false });
+    expect(pecasViradas(validarOpcoesInicial({ virar: { nome: false } }))).toEqual({ letra: true, nome: false, enfeites: true });
+    // no Contorno a letra nunca vira (o fundo fino ficaria no ar)
+    expect(pecasViradas(validarOpcoesInicial({ estilo: "contorno" })).letra).toBe(false);
+  });
+
+  it("exportar duas vezes dá o mesmo arquivo e não mexe na malha do modelo", () => {
+    const r = gerarInicial(M, fontes, umNome({}, { enfeites: [enfeite()] }));
+    const antes = r.partes.map((p) => Float32Array.from(p.vertices));
+    const a = objetosDoInicial(r.partes, r.virar).map((o) => Float32Array.from(o.partes[0].geometria.getAttribute("position").array));
+    const b = objetosDoInicial(r.partes, r.virar).map((o) => Float32Array.from(o.partes[0].geometria.getAttribute("position").array));
+    expect(b).toEqual(a);
+    expect(r.partes.map((p) => p.vertices)).toEqual(antes);
+  });
+
+  it("peça virada: a frente (face de cima) fica em z = 0", () => {
+    const r = gerarInicial(M, fontes, umNome({}, { montagem: "nenhuma", enfeites: [enfeite()] }));
+    const topo = Object.fromEntries(r.partes.map((p) => [p.nome, caixaDa(p).max[2] - caixaDa(p).min[2]]));
+    const semVirar = { letra: false, nome: false, enfeites: false };
+    for (const p of r.partes) {
+      const [reto] = objetosDoInicial([p], semVirar);
+      const [virado] = objetosDoInicial([p], r.virar);
+      const g = virado.partes[0].geometria;
+      g.computeBoundingBox();
+      expect(g.boundingBox.min.z, p.nome).toBeCloseTo(0, 3);
+      // os pontos que estavam em cima agora estão na mesa, e os da mesa foram para cima
+      expect(pontosEmZ(g, 0), p.nome).toBe(pontosEmZ(reto.partes[0].geometria, topo[p.nome]));
+      expect(pontosEmZ(g, topo[p.nome]), p.nome).toBe(pontosEmZ(reto.partes[0].geometria, 0));
+    }
+  });
+
+  it("virar desligado: nada vira", () => {
+    const r = gerarInicial(M, fontes, umNome({}, { montagem: "nenhuma", virar: { ligado: false } }));
+    expect(r.virar).toEqual({ letra: false, nome: false, enfeites: false });
+    const nome = peca(r, "Nome 1");
+    const [g] = objetosDoInicial([nome], r.virar).map((o) => o.partes[0].geometria);
+    const original = caixaDa(nome);
+    // sem virar, só desce até a mesa: z continua na mesma ordem
+    expect(g.getAttribute("position").getZ(0)).toBeCloseTo(nome.vertices[2] - original.min[2], 3);
+  });
+
+  it("duas letras largas: a altura desce sozinha até caber na mesa, com aviso", () => {
+    for (const inicial of ["PH", "AM", "MW"]) {
+      const r = gerarInicial(M, fontes, { ...soLetra, inicial, altura: 200 });
+      const c = caixaDa(peca(r, "Letra"));
+      expect(c.max[0] - c.min[0], inicial).toBeLessThanOrEqual(MAXIMO);
+      expect(c.max[0] - c.min[0], inicial).toBeGreaterThan(MAXIMO - 6);
+      expect(r.cabe, inicial).toBe(true);
+      expect(r.opcoes.altura, inicial).toBeLessThan(200);
+      expect(r.avisos.join(" "), inicial).toMatch(new RegExp(`Altura ajustada para ${r.opcoes.altura} mm`));
+    }
+  });
+
+  it("letra que já cabe não muda de altura", () => {
+    const r = gerarInicial(M, fontes, { ...soLetra, inicial: "P", altura: 200 });
+    expect(r.opcoes.altura).toBe(200);
+    expect(r.avisos.join(" ")).not.toMatch(/Altura ajustada/);
+  });
+
+  it("catálogo: 100 a 200 figuras em categorias, todas com a altura pedida", () => {
+    const ids = Object.keys(ICONES_ENFEITE);
+    expect(ids.length).toBeGreaterThanOrEqual(100);
+    expect(ids.length).toBeLessThanOrEqual(200);
+    expect(CATEGORIAS_ENFEITE.flatMap((c) => c.ids).sort()).toEqual([...ids].sort());
+    for (const forma of ids) {
+      const [altura, area] = comEscopo(M, (guardar) => {
+        const sec = secaoDoEnfeite(M, guardar, { forma, tamanho: 40, x: 0, y: 0, giro: 0 });
+        const b = sec.bounds();
+        return [b.max[1] - b.min[1], sec.area()];
+      });
+      expect(altura, forma).toBeCloseTo(40, 1);
+      expect(area, forma).toBeGreaterThan(100);
+    }
+  });
+
+  it("figuras com furos (carinha): os olhos e a boca ficam vazados", () => {
+    const lacos = comEscopo(M, (guardar) => secaoDoEnfeite(M, guardar, { forma: "smiley", tamanho: 40, x: 0, y: 0, giro: 0 }).toPolygons().length);
+    // contorno + 2 olhos + boca
+    expect(lacos).toBe(4);
+  });
+
+  it("enfeite do catálogo vira peça fechada e encaixada", () => {
+    const r = gerarInicial(M, fontes, { ...soLetra, inicial: "P", espessura: 20, enfeites: [enfeite({ forma: "paw-print" })] });
+    const e = peca(r, "Enfeite 1");
+    expect(conferirFechada(e).ruins).toBe(0);
+    expect(caixaDa(e).min[2]).toBeCloseTo(20 - REBAIXO, 3);
+  });
+
+  it("Minha imagem: a silhueta (com furo) vira enfeite e fica salva nas opções", () => {
+    const quadrado = [[0, 0], [100, 0], [100, 100], [0, 100]];
+    const furo = [[30, 30], [30, 70], [70, 70], [70, 30]];
+    const lacos = lacosDaImagem(M, [{ cor: "#000000", formas: [[quadrado, furo]] }]);
+    expect(lacos.length).toBe(2);
+    const o = validarOpcoesInicial({ enfeites: [enfeite({ forma: "imagem", lacos, nomeImagem: "logo.png" })] });
+    expect(o.enfeites[0].lacos).toEqual(lacos);
+    expect(o.enfeites[0].nomeImagem).toBe("logo.png");
+    const area = comEscopo(M, (guardar) => secaoDoEnfeite(M, guardar, { ...o.enfeites[0], tamanho: 100 }).area());
+    expect(area).toBeGreaterThan(8300);
+    expect(area).toBeLessThan(8500);
+    const r = gerarInicial(M, fontes, { ...soLetra, inicial: "P", enfeites: [{ ...o.enfeites[0], y: 20 }] });
+    expect(conferirFechada(peca(r, "Enfeite 1")).ruins).toBe(0);
+  });
+
+  it("Minha imagem inválida ou vazia é recusada", () => {
+    expect(() => validarOpcoesInicial({ enfeites: [enfeite({ forma: "imagem" })] })).toThrow(/Enfeite 1: imagem inválida/);
+    expect(() => validarOpcoesInicial({ enfeites: [enfeite({ forma: "imagem", lacos: [[1, 2, 3]] })] })).toThrow(/imagem inválida/);
+    expect(() => lacosDaImagem(M, [])).toThrow(/A imagem ficou vazia/);
   });
 });

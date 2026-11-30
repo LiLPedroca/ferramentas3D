@@ -8122,3 +8122,55 @@ textarea:focus {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Inicial decorativa: janela das figuras e "frente na mesa" */
+.enfeites-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+
+.enfeites-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto);
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.enfeites-item:hover {
+  background: var(--superficie-2);
+}
+
+.enfeites-item svg {
+  width: 40px;
+  height: 40px;
+  fill: currentColor;
+}
+
+.in-virar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 10px 0 0 4px;
+}
+
+.in-virar[hidden],
+.in-virar-item[hidden] {
+  display: none;
+}
+
+.in-virar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}

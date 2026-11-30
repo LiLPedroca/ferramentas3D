@@ -1911,14 +1911,11 @@
               <section id="in-sec-enfeites">
                 <h2 class="ch-titulo">Enfeites</h2>
                 <div class="ch-estilos in-formas" role="group" aria-label="Adicionar enfeite">
-                  <button type="button" data-in-forma="coroa">Coroa</button>
-                  <button type="button" data-in-forma="coracao">Coração</button>
-                  <button type="button" data-in-forma="nuvem">Nuvem</button>
-                  <button type="button" data-in-forma="estrela">Estrela</button>
-                  <button type="button" data-in-forma="flor">Flor</button>
-                  <button type="button" data-in-forma="borboleta">Borboleta</button>
+                  <button type="button" id="in-add-figura">Escolher figura</button>
+                  <button type="button" id="in-add-imagem">Minha imagem</button>
                 </div>
-                <p class="ajuda" id="in-enfeites-ajuda">Clique numa figura para pôr na letra. Arraste o nome ou o enfeite na prévia.</p>
+                <input type="file" id="in-imagem-arquivo" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif" hidden />
+                <p class="ajuda" id="in-enfeites-ajuda">Arraste o nome ou o enfeite na prévia.</p>
                 <div id="in-lista-enfeites"></div>
               </section>
 
@@ -1948,6 +1945,12 @@
                   </label>
                 </div>
                 <p class="ajuda">Folga entre o nome e o rebaixo da letra. Se o nome não entrar, aumente.</p>
+                <label class="chave-linha"><input type="checkbox" class="chave" role="switch" id="in-frente-mesa" /> Imprimir com a frente na mesa</label>
+                <div class="in-virar" id="in-virar-pecas">
+                  <label class="in-virar-item" id="campo-in-virar-letra"><input type="checkbox" id="in-virar-letra" /> Letra</label>
+                  <label class="in-virar-item"><input type="checkbox" id="in-virar-nome" /> Nome</label>
+                  <label class="in-virar-item"><input type="checkbox" id="in-virar-enfeites" /> Enfeites</label>
+                </div>
               </section>
             </div>
           </aside>
@@ -2098,6 +2101,23 @@
       <footer class="dialogo-rodape">
         <span class="espaco"></span>
         <button type="button" class="botao-secundario" id="fontes-fechar">Fechar</button>
+      </footer>
+    </dialog>
+
+    <dialog class="dialogo dialogo-medio" id="dialogo-enfeites" aria-labelledby="titulo-dialogo-enfeites">
+      <header class="dialogo-topo">
+        <h2 id="titulo-dialogo-enfeites">Escolher figura</h2>
+      </header>
+      <div class="dialogo-corpo-simples">
+        <label class="campo">
+          <span>Buscar figura</span>
+          <div class="entrada"><input id="enfeites-busca" autocomplete="off" /></div>
+        </label>
+        <div class="fontes-lista" id="enfeites-lista"></div>
+      </div>
+      <footer class="dialogo-rodape">
+        <span class="espaco"></span>
+        <button type="button" class="botao-secundario" id="enfeites-fechar">Fechar</button>
       </footer>
     </dialog>
 

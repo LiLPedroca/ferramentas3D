@@ -1,7 +1,7 @@
 {
   "name": "programa-ferramentas-3d",
   "productName": "Programa Ferramentas 3D",
-  "version": "0.84.0",
+  "version": "0.85.0",
   "description": "Ferramentas para impressão 3D: calculadora de custo e visualizador de modelos.",
   "main": "src/main/main.cjs",
   "author": "Pedro Henrique",
@@ -21,6 +21,7 @@
     "qrcode-generator": "^1.4.4"
   },
   "devDependencies": {
+    "@phosphor-icons/core": "^2.1.1",
     "electron": "^45.2.2",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.25.12",

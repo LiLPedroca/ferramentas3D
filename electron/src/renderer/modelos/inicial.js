@@ -2,7 +2,7 @@
 // Cada peça sai numa placa própria do 3MF, na sua cor (não precisa de AMS).
 import { secaoDoTexto } from "./chaveiro.js";
 import { HEX } from "./cores-prontas.js";
-import { colocar, FORMAS_ENFEITE, secaoDoEnfeite } from "./enfeites.js";
+import { colocar, FORMAS_ENFEITE, secaoDoEnfeite, validarLacos } from "./enfeites.js";
 import { pesoCurto } from "./estimativa.js";
 import { geometriaDaMalha, posicionarNaOrigem } from "./geometria.js";
 import { comEscopo, malhaDoSolido, unirIlhas } from "./manifold.js";
@@ -19,6 +19,10 @@ export const MONTAGENS = ["pendurar", "empe", "nenhuma"]; // "nenhuma" só para 
 const NOME_PADRAO = { texto: "", fonte: "Pacifico", tamanho: 60, espessura: 6, x: 0, y: -10, giro: 0, cor: HEX.branco, ligado: true };
 export const ENFEITE_PADRAO = { forma: "coracao", tamanho: 40, espessura: 6, x: 0, y: 0, giro: 0, cor: HEX.vermelho ?? HEX.branco };
 export const MAX_ENFEITES = 6;
+
+// Peças que saem com a frente (a face de cima, lisa) na mesa. No Contorno a letra nunca vira:
+// o fundo fino ficaria pendurado no ar.
+export const VIRAR_PADRAO = { ligado: true, letra: true, nome: true, enfeites: true };
 
 export const PADRAO_INICIAL = {
   inicial: "",
@@ -37,6 +41,7 @@ export const PADRAO_INICIAL = {
     { ...NOME_PADRAO, tamanho: 40, y: -60, ligado: false },
   ],
   enfeites: [],
+  virar: { ...VIRAR_PADRAO },
 };
 
 export const LIMITES_INICIAL = {
@@ -72,8 +77,10 @@ function validarEnfeite(entrada, i) {
   const e = { ...ENFEITE_PADRAO, ...(entrada ?? {}) };
   const rotulo = `enfeite ${i + 1}`;
   if (!Object.hasOwn(FORMAS_ENFEITE, e.forma)) throw new Error(`Enfeite ${i + 1}: figura inválida.`);
+  const imagem = e.forma === "imagem" ? { lacos: validarLacos(e.lacos, `Enfeite ${i + 1}`), nomeImagem: String(e.nomeImagem ?? "").slice(0, 80) } : {};
   return {
     forma: e.forma,
+    ...imagem,
     tamanho: numero(e.tamanho, `Tamanho do ${rotulo}`, LIMITES_INICIAL.tamanhoEnfeite),
     espessura: numero(e.espessura, `Espessura do ${rotulo}`, LIMITES_INICIAL.espessuraNome),
     x: numero(e.x, `Posição X do ${rotulo}`, LIMITES_INICIAL.posicao),
@@ -141,7 +148,19 @@ export function validarOpcoesInicial(entrada = {}) {
     preenchimento: porcento(e.preenchimento),
     nomes,
     enfeites: enfeites.map(validarEnfeite),
+    virar: validarVirar(e.virar),
   };
+}
+
+function validarVirar(entrada) {
+  const v = { ...VIRAR_PADRAO, ...(entrada && typeof entrada === "object" ? entrada : {}) };
+  return { ligado: v.ligado !== false, letra: v.letra !== false, nome: v.nome !== false, enfeites: v.enfeites !== false };
+}
+
+// Quais peças vão de frente para a mesa no arquivo de impressão.
+export function pecasViradas(o) {
+  const v = validarVirar(o?.virar);
+  return { letra: v.ligado && v.letra && o?.estilo !== "contorno", nome: v.ligado && v.nome, enfeites: v.ligado && v.enfeites };
 }
 
 function fonteDe(fontes, id) {
@@ -192,7 +211,19 @@ const extrudar = (guardar, secao, de, ate) => guardar(guardar(secao.extrude(ate 
 
 // Sólidos (Manifold) de cada peça, já na posição montada. Tudo passa por guardar().
 export function solidosDoInicial(M, guardar, fontes, o) {
-  const secLetra = secaoDaLetra(M, guardar, fonteDe(fontes, o.fonteLetra), o);
+  const avisos = [];
+  let secLetra = secaoDaLetra(M, guardar, fonteDe(fontes, o.fonteLetra), o);
+  // duas letras largas não cabem na mesa: a altura desce sozinha até a letra caber (o.altura muda)
+  for (let tentativa = 0; tentativa < 5; tentativa++) {
+    const b = secLetra.bounds();
+    const largura = b.max[0] - b.min[0];
+    if (largura <= MAXIMO) break;
+    const nova = Math.max(LIMITES_INICIAL.altura[0], Math.floor((o.altura * MAXIMO) / largura) - tentativa);
+    if (nova >= o.altura) break;
+    o.altura = nova;
+    secLetra = secaoDaLetra(M, guardar, fonteDe(fontes, o.fonteLetra), o);
+  }
+  if (o.altura !== o.alturaPedida && o.alturaPedida) avisos.push(`Altura ajustada para ${fmt(o.altura)} mm para caber na mesa.`);
   const contorno = o.estilo === "contorno";
   const miolo = contorno ? guardar(secLetra.offset(-o.borda, "Round", 2, 64)) : null;
   let letra;
@@ -202,8 +233,6 @@ export function solidosDoInicial(M, guardar, fontes, o) {
   } else {
     letra = extrudar(guardar, secLetra, 0, o.espessura);
   }
-
-  const avisos = [];
 
   // furo de fechadura atrás da letra (um no meio ou dois nas pontas, em letras abertas em cima)
   let furos = 0;
@@ -342,13 +371,15 @@ export function solidoDaBase(M, guardar, espessura, comprimento) {
   return guardar(bloco.subtract(rasgo));
 }
 
-// Peças → objetos do gerar3mfVarios: uma placa por peça, no meio da mesa. Nomes e enfeites vão de
-// cabeça para baixo (a face de cima, lisa, fica na mesa).
-export function objetosDoInicial(partes, mesa = [260, 260]) {
+// Peças → objetos do gerar3mfVarios: uma placa por peça, no meio da mesa. As peças escolhidas em
+// "virar" (pecasViradas) vão com a frente na mesa: giro de 180° em Y (vista de cima, o nome aparece
+// espelhado e em pé). Vira sempre uma CÓPIA: a malha do modelo não muda (exportar duas vezes dá igual).
+export function objetosDoInicial(partes, virar = { letra: false, nome: true, enfeites: true }, mesa = [260, 260]) {
   const cores = [...new Set(partes.map((p) => p.cor))];
+  const vira = (nome) => (nome === "Letra" && virar.letra) || (nome.startsWith("Nome") && virar.nome) || (nome.startsWith("Enfeite") && virar.enfeites);
   return partes.map((p, i) => {
-    const geometria = geometriaDaMalha(p);
-    if (p.nome.startsWith("Nome") || p.nome.startsWith("Enfeite")) geometria.rotateX(Math.PI);
+    const geometria = geometriaDaMalha(p).clone();
+    if (vira(p.nome)) geometria.rotateY(Math.PI);
     const t = posicionarNaOrigem([geometria]);
     return {
       nome: p.nome,
@@ -398,6 +429,7 @@ export function secaoDoNome(M, guardar, fonte, nome) {
 // Gera as peças: { partes: [{ nome, cor, vertices, triangulos, volume }], caixa, cabe, avisos, opcoes }.
 export function gerarInicial(M, fontes, entrada) {
   const o = validarOpcoesInicial(entrada);
+  o.alturaPedida = o.altura;
   return comEscopo(M, (guardar) => {
     const s = solidosDoInicial(M, guardar, fontes, o);
     const peca = (nome, cor, solido) => ({ nome, cor, ...malhaDoSolido(solido, nome.toLowerCase()), area: solido.surfaceArea() });
@@ -421,6 +453,7 @@ export function gerarInicial(M, fontes, entrada) {
     s.secEnfeites.forEach((sec, i) => camadas.push({ lacos: sec.toPolygons(), cor: o.enfeites[i].cor }));
     // peso: peça grande não sai maciça; conta o volume que o fatiador realmente imprime
     const malhas = partes.map((p) => ({ nome: p.nome, volume: volumeImpresso(p.volume, p.area, o.preenchimento) }));
-    return { partes, malhas, camadas, caixa: { min, max }, cabe, furos: s.furos, avisos, opcoes: o };
+    delete o.alturaPedida;
+    return { partes, malhas, camadas, caixa: { min, max }, cabe, furos: s.furos, avisos, opcoes: o, virar: pecasViradas(o) };
   });
 }
