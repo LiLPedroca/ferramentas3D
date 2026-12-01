@@ -1222,3 +1222,10 @@ Combinado com o Pedro (só local; ele aprova no fim do dia para lançar no GitHu
 - Conferido: testes; capturas (vender com troco e aviso de estoque, a receber, receber + recibo, cancelar devolve ao estoque, fechar PDV).
 - Pendente (combinado com o Pedro): trabalhar design e funções do PDV depois. Não conferido com dois PCs de verdade.
 - Só no PC do Pedro; sem release no GitHub.
+
+## v0.90.0 publicada (01/12/2026): leva 0.82.0 a 0.89.0
+
+- Pedro aprovou ("Aprovo, publique"). Release no GitHub com os 3 arquivos; chega a todos pelo atualizador.
+- NOVIDADES: 4 cartões com `versao: "0.90.0"` (o botão só mostra a versão mais nova): Inicial decorativa (junta as 4 entradas antigas 0.82–0.84), Letreiro com frase, PDV (caixa), Orçamentos: cancelar e validade.
+- Conferido: 741 testes passando; instalador gerado (~297 MB, igual à 0.81.1).
+- Próximas versões voltam a ser só locais até nova aprovação.
