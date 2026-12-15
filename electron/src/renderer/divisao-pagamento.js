@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Divisão de um recebimento entre as formas de pagamento (ex.: Pix R$ 70 + Dinheiro R$ 30).
 // Aparece só quando há duas ou mais formas marcadas. Escolher ou dividir não registra pagamento:
 // o pagamento só é gravado quando a janela é confirmada.

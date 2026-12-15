@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Levar produtos de um PC para outro: exportar todos num arquivo e importar juntando (nunca apaga).
 // Em CommonJS porque roda no processo principal (que grava) e nos testes.
 "use strict";

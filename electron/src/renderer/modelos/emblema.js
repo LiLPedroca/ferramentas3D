@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Emblema em duas cores a partir de uma imagem: a parte escura vira o desenho (2ª cor) e a clara
 // fica na cor da base. Um PNG com fundo transparente dá o contorno exato do emblema.
 import { areaDoLaco, contornos } from "../vetorizar.js";

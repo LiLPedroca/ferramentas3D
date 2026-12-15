@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela de Configurações: dados da calculadora, dados do orçamento (empresa, condições, PDF) e geral.
 import { formatarDocumento, formatarTelefone } from "../core/formatos.js";
 import { abrirSeletorFatiador } from "./fatiador-ui.js";

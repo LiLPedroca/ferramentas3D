@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Conta do usuário (Firebase Authentication pela API REST): entrar, criar conta, esqueci a senha,
 // entrar com Google (pelo navegador) e manter a sessão entre aberturas do programa.
 // A sessão fica em conta.json na pasta de dados, com o token de renovação cifrado pelo Windows.

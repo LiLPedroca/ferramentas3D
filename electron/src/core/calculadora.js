@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Regras de negócio da calculadora de custo e preço de impressão 3D.
 // Porte direto de app/core/calculadora.py (Python): mesmas fórmulas, mesma validação.
 import { Racional } from "./racional.js";

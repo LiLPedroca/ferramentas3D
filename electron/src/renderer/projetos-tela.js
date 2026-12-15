@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela "Meus modelos": chaveiros e placas salvos, com miniatura, para reabrir ou excluir.
 import { abridorDe } from "./modelos-ui.js";
 import { confirmar, irPara, mostrarAviso, registrarAoAbrir } from "./shell.js";

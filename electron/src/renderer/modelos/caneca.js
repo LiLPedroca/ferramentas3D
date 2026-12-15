@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Caneca de chopp personalizada: corpo com boca lisa e arredondada, quatro faixas com texto em
 // relevo (frente e verso), escada nas faixas de baixo, alça, textura de emblemas pequenos e o
 // emblema grande separado (deitado, para moldar na curva e colar).

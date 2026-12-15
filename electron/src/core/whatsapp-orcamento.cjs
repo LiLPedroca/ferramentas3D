@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Enviar orçamento pelo WhatsApp (sem API): número do cliente, mensagem com campos e o link
 // que abre a conversa direto no WhatsApp (ou WhatsApp Business) instalado no PC.
 // CommonJS: usado no processo principal, na tela e nos testes.

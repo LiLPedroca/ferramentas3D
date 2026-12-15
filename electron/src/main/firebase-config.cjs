@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Projeto do Firebase usado pela conta e pela sincronização.
 // A apiKey do Firebase não é secreta: só identifica o projeto. Quem protege os dados são as
 // regras do Firestore (cada conta só lê e grava em usuarios/<seu uid>). Combinado com o Pedro

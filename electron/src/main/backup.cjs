@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Backup e armazenamento: exportar, restaurar (com cópia de segurança antes), cópias automáticas
 // diárias e resumo do espaço usado. Trabalha sobre os mesmos arquivos dos cadastros.
 "use strict";

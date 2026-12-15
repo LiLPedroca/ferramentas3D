@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // 2D para 3D: a imagem vetorizada por cores vira uma peça SEM BASE. Cada parte (região ligada de uma cor)
 // é um volume próprio, lado a lado com as vizinhas, todas começando na mesa. Cada parte pode ter a sua
 // cor e a sua altura. As partes formam uma partição exata da silhueta: vizinhas dividem a mesma borda.

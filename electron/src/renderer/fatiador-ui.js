@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Meu fatiador: fatiadores cadastrados neste computador, um ativo, e abrir modelos nele.
 import { aoMudarConfig, estado, mostrarAviso, salvarConfig } from "./shell.js";
 import { el } from "./util-tela.js";

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 import { salvarModeloComo, enviarModeloAoFatiador, mudarPrevia, zoomPrevia, ajustarPrevia } from "./modelos-acoes.js";
 // Tela de Encaixes e tolerâncias: calculadora de folga e peça de teste para calibrar.
 import { calcularEncaixe, ENCAIXES, gerarPecaTeste, MATERIAIS_ENCAIXE } from "./modelos/encaixes.js";

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Recibos: um por pagamento de uma venda (sinal, parcela, saldo ou pagamento inteiro), numerados
 // R-0001, R-0002… O registro de cada recibo fica dentro da venda (venda.recibos), então entra no
 // backup e não some se o pagamento for apagado (aparece como "Cancelado").

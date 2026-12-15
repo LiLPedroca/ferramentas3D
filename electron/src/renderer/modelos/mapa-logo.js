@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Criador de logos: a imagem vira um "mapa" de pixels, cada um com uma das cores prontas (as 13 com
 // tinta de Minhas Impressões) ou vazio (-1, fundo recortado).
 //

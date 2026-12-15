@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Estoque de filamentos (usa o serviço genérico de cadastros) + descontar o que uma impressão usou,
 // pesar na balança, abrir um rolo fechado e escolher o rolo de cada posição da impressora.
 "use strict";

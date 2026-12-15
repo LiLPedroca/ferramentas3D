@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Minhas Impressões: biblioteca dos arquivos que você imprime, com miniatura, peso, tempo,
 // material e as configurações que deram certo. Os arquivos ficam guardados na pasta de dados.
 import modelo from "../core/impressao.cjs";

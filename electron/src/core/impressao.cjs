@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Minhas Impressões: cada item guarda um arquivo de impressão (STL, 3MF, OBJ ou PLY) copiado para a
 // pasta de dados, com miniatura, peso, tempo, material e as configurações que deram certo.
 // CommonJS: processo principal (que grava) e testes.

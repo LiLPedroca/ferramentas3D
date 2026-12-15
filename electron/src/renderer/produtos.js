@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela de Produtos: lista, busca, filtro por categoria, cadastro, edição e exclusão.
 // Os dados ficam no processo principal (window.dados.produtos), que valida e grava.
 import { Racional } from "../core/racional.js";

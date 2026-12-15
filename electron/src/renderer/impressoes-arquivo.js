@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Leitura dos arquivos de Minhas Impressões na tela: geometria para a prévia 3D e, no 3MF,
 // a miniatura, o peso e o tempo gravados pelo fatiador (quando existem).
 import * as THREE from "three";

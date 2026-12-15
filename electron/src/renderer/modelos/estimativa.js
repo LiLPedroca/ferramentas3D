@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Peso de filamento estimado a partir do volume das partes (mm³), para levar à calculadora.
 // Conta a peça maciça: em chaveiros e placas finas quase tudo é parede e camada sólida; o valor
 // exato é o que o fatiador mostra.

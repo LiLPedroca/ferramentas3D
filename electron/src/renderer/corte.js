@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Corte (plano de seção): esconde parte da peça para ver o lado de dentro (parede, fundo, furos).
 // Usa o recorte do próprio Three.js (clippingPlanes). As faces de trás que ficam à mostra no corte
 // são pintadas de laranja liso, o que parece o "recheio" da peça cortada.

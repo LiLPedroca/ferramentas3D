@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Formatação para exibir dados guardados só com dígitos.
 
 // "11987654321" -> "(11) 98765-4321"; "551133334444" -> "+55 (11) 3333-4444".

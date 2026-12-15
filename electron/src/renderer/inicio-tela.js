@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela inicial (cards dos grupos com foto e busca) e a página de cada grupo.
 import { DESTAQUES, FERRAMENTAS } from "../core/ferramentas.js";
 import { boasVindas, filtrarFerramentas } from "../core/inicio.js";

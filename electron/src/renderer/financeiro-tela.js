@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Gestão financeira: painel (indicadores, gráfico, vendas, registros, checklist), vendas abertas
 // em abas internas, pagamentos e a revisão de orçamentos antigos.
 import fin from "../core/financeiro.cjs";

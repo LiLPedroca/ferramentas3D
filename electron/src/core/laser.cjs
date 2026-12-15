@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Calculadora gravação a laser: valor do produto + gravação (frente ou frente e verso).
 // Os dois valores de gravação são opcionais: o que estiver preenchido vira uma opção.
 // Com os dois, o orçamento leva as duas versões e a pessoa escolhe qual enviar (ou envia as duas).

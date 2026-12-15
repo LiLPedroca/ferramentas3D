@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela do Estoque de filamentos: rolos (marca, material, cor, peso, preço do rolo), quanto resta,
 // rolos fechados iguais, as posições da impressora, pesar na balança e abrir rolo novo.
 // Também é a fonte dos rolos para a Calculadora, Minhas Impressões e o aviso ao abrir no fatiador.

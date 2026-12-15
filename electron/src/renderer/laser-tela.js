@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela da Calculadora gravação a laser: produto + gravação (frente ou frente e verso).
 // Os valores da gravação são sempre digitados (não ficam guardados). O produto pode ser
 // digitado ou escolhido em Meus produtos (aí a linha do orçamento fica ligada ao estoque dele).

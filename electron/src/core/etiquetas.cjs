@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Etiquetas em PDF (produtos e pedidos), com QR code opcional do WhatsApp da empresa.
 // O HTML é montado aqui, com todo texto escapado, e vira PDF numa janela sem JavaScript.
 "use strict";

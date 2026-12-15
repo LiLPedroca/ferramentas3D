@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Peças de tela comuns aos modelos personalizados (chaveiros e palavras): paleta de cores e
 // janela de escolha de fonte.
 import { CATEGORIAS_FONTES, familiaCss, FONTES, numeroDaFonte } from "./modelos/fontes.js";

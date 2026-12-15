@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Letreiro com frase: palavra grande em pé (letras encostadas numa peça só, pés na linha de base) com
 // até 2 frases cursivas encaixadas num rebaixo (com emoji e arabesco) e enfeites. Cada peça numa placa
 // do 3MF, sem AMS. O encaixe é o mesmo da Inicial decorativa (encaixe.js).

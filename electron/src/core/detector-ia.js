@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Detector de IA por indícios locais: procura no arquivo marcas deixadas por geradores de imagem.
 // Não analisa os pixels. Sem indícios não quer dizer que a imagem é real.
 // Cada indício diz onde foi achado (bloco do arquivo) e mostra o trecho encontrado.

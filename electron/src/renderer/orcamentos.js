@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Orçamentos em 4 etapas (Cliente, Produtos, Condições, Finalizar), com prévia do PDF ao vivo,
 // rascunho salvo automaticamente, histórico e, ao finalizar, a pergunta sobre o pagamento.
 import modeloOrcamento from "../core/orcamento.cjs";

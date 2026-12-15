@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela do 2D para 3D (antes Criador de logos): imagem -> recorte e cores automáticos (nas cores prontas)
 // -> peça SEM BASE, uma parte por região de cor, lado a lado -> correção à mão direto na peça (2D ou 3D).
 //

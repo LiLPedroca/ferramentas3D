@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 import { conferirMedidas, densidadeDoModelo, calcularCustoModelo, salvarModeloComo, enviarModeloAoFatiador, mudarPrevia, zoomPrevia, ajustarPrevia, arquivoDeTexto, imagemComoTexto, salvarArquivoModelo, enviarArquivoAoFatiador } from "./modelos-acoes.js";
 // Tela do Chaveiro de nome: opções à esquerda, prévia 2D (argola e símbolo arrastáveis) ou 3D à direita.
 // Símbolo: imagem vetorizada por cores ao lado do nome. Vários nomes: um 3MF com todos, em placas.

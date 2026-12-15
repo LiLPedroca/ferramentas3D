@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Janela "Nome no copo": o nome do cliente sobre uma base decorativa (sem argola). Escolhe texto, fonte,
 // base (numeradas), largura e as duas cores; a prévia 2D mostra a peça como sai na mesa.
 import modeloImpressao from "../core/impressao.cjs";

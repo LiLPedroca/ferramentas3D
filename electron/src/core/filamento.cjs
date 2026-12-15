@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Estoque de filamentos: rolos com marca, material, cor (as cores prontas), peso do rolo, preço do
 // rolo, quanto resta, rolos fechados iguais e a posição na impressora (CommonJS: processo principal,
 // tela e testes).

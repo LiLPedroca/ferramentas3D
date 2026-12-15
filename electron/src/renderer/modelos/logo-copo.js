@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Logo do 2D para 3D nos Copos personalizados: onde fica o tubo do copo, a logo dobrada na curva (só na
 // prévia; o arquivo leva a logo reta, deitada na mesa) e onde cada cópia fica.
 

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Vetorização (imagem → SVG) feita aqui, pensada para fidelidade:
 // 1. Paleta: as cores exatas da imagem quando são poucas; senão k-médias, ignorando os pixels de
 //    borda (o serrilhado não vira cor).

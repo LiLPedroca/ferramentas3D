@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Dados de teste: um cliente e um produto fictícios para experimentar orçamentos, PDF e pagamentos.
 // Orçamentos e vendas do cliente de teste ficam marcados ("teste": true): numeração própria,
 // marca "TESTE" no PDF e nada entra nos números da Gestão financeira.

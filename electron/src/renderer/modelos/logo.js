@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Criador de logos (antes "Chaveiro de logo"): a imagem vetorizada por cores vira relevo sobre uma base,
 // com ou sem argola. Cada cor é uma parte separada no 3MF (impressão multicor). Geometria com o Manifold:
 // cores sem sobreposição, base de contorno (com pontes), círculo ou retangular, argola em qualquer ponto da borda.

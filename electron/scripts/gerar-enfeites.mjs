@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Gera src/renderer/modelos/enfeites-catalogo.js a partir dos ícones preenchidos (fill) do pacote
 // @phosphor-icons/core (licença MIT). Cada ícone vira laços de pontos (inteiros, décimos de unidade
 // do quadro 256 × 256, Y para cima), já sem curvas: a tela e os testes não precisam ler SVG.

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Mescla os três presets oficiais independentes, sem dados de uma conta/projeto.
 // Uso: node scripts/preparar-perfil-copos.mjs maquina.json processo.json petg.json
 import {readFileSync,writeFileSync} from 'node:fs';

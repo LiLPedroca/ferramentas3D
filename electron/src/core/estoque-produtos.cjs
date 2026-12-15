@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Estoque de produtos prontos: quantidade, reservas, saídas e histórico.
 //
 // Regras (combinadas com o Pedro em 18/11/2026):

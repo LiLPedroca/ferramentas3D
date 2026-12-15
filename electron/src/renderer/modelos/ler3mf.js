@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Leitor de 3MF para o Visualizador: geometria (com componentes, transformações e a extensão
 // "production" do Bambu/Orca, em que cada objeto fica num arquivo .model separado) e cores.
 // Cores, em ordem de prioridade: pintura por triângulo (paint_color, inclusive triângulos subdivididos),

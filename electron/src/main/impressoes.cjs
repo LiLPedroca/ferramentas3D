@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Serviço de "Minhas Impressões": cadastro (impressoes.json) + arquivos na pasta "impressoes" dos dados.
 // Os arquivos nunca são alterados depois de guardados. Ao excluir um item, o arquivo vai para
 // "impressoes/excluidos" (não é apagado), para que restaurar um backup antigo ainda o encontre.

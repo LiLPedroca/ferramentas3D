@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Gera build/renderer: junta o JavaScript da tela (com Three.js) em um arquivo só
 // e copia o HTML e o CSS. O Electron carrega esses arquivos com file://.
 import { build } from "esbuild";

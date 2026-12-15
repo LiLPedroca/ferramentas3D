@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Enfeites da Inicial decorativa: ícones do catálogo (Phosphor, ver enfeites-catalogo.js), a imagem
 // do próprio usuário ("Minha imagem") e as 6 figuras antigas (feitas com círculos; saíram da tela na
 // v0.85, mas os modelos salvos com elas continuam abrindo).

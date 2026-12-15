@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela de Etiquetas: escolhe produtos ou pedidos e cópias; o PDF é montado no processo principal.
 import modeloEtiquetas from "../core/etiquetas.cjs";
 import { normalizar } from "../core/inicio.js";

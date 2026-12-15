@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Visualizador 3D: abre STL, 3MF, OBJ e PLY na orientação do fatiador (Z para cima), com as cores do
 // arquivo. A peça fica sempre apoiada na mesa da impressora e pode ser movida, girada (90° por eixo,
 // livre ou "deitar na face"), escalada e salva como ficou.

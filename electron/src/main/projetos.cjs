@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // "Meus modelos" (usa o serviço genérico de cadastros). Arquivo: projetos.json na pasta de dados.
 "use strict";
 

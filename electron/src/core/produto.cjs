@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Modelo de produto: normalização e validação.
 // Em CommonJS porque roda nos dois lados: no processo principal (que grava o arquivo)
 // e na tela (empacotado pelo esbuild). O processo principal sempre valida de novo.

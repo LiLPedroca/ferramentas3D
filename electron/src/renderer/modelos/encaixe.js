@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Motor de encaixe comum à Inicial decorativa e ao Letreiro: uma peça grande (a "base": letra ou
 // palavra) com peças planas (nomes, frases, enfeites) encaixadas num rebaixo da face da frente.
 // Também: validação dos campos, peso impresso e as peças viradas para a mesa no 3MF.

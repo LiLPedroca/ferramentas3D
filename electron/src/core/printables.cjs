@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Busca de modelos no Printables (resultados dentro do programa).
 // Usa a mesma API GraphQL que o site do Printables usa. Ela não é documentada e pode mudar:
 // se a resposta vier diferente, a tela avisa e oferece abrir a busca no navegador.

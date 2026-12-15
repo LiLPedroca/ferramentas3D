@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Separa as partes (regiões) de cada copo para a pintura "Por partes". Rodar de novo só quando um copo
 // mudar (precisa de memória: node --max-old-space-size=12000).
 //

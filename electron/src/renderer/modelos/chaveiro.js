@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Chaveiro de nome: base (contorno, cápsula ou retangular) com argola + texto em relevo, em duas
 // partes fechadas (duas cores). Geometria em milímetros com o Manifold: o texto é unido pela regra
 // "nonzero" das fontes, a base é um contorno de verdade e a argola é unida à base.

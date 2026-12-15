@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Arabescos (floreios) das frases do Letreiro: desenhos nossos, feitos de curvas engrossadas.
 // Cada desenho é uma lista de traços (linhas de pontos) e de folhas (gota = casco de dois círculos).
 // secaoDoArabesco devolve a peça com 100 de largura, centrada na origem.

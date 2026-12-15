@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Onde ficou o PDF de cada orçamento. Ao editar o orçamento e gerar o PDF de novo, o mesmo
 // arquivo é atualizado (sem perguntar onde salvar). Se o arquivo sumiu, pergunta outra vez.
 "use strict";

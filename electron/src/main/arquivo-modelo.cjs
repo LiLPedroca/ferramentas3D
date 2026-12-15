@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Exportar modelos direto na pasta "Modelos 3D": nome limpo para o Windows (acentos ficam) e nunca
 // sobrescreve um arquivo que já existe (vira "Nome (2).3mf", "Nome (3).3mf"...).
 "use strict";

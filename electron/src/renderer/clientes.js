@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela de Clientes: lista, busca, cadastro, edição, exclusão e atalho para o WhatsApp.
 import { formatarDocumento, formatarTelefone, iniciais, linkWhatsApp } from "../core/formatos.js";
 import { normalizar } from "../core/inicio.js";

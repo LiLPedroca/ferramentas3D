@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Pix no orçamento: chave cadastrada nas Configurações e o código "Pix copia e cola" (BR Code
 // estático, padrão do Banco Central) que vira o QR Code do PDF, já com o valor do orçamento.
 // Não fala com banco nenhum: o cliente lê o QR no app do banco e paga para a chave.

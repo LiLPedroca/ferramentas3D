@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Configurações > Conta e nuvem: entrar, criar conta, esqueci a senha, Google, sincronizar e sair.
 // Também avisa quando dados chegam da nuvem (de outro PC).
 import { carregarConfig, confirmar, irPara, mostrarAviso, telaAberta } from "./shell.js";

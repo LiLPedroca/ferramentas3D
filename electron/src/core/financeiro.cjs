@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Gestão financeira: vendas (com pagamentos dentro, gravados juntos), despesas e indicadores.
 // Valores em centavos (texto com dígitos; contas em BigInt). Datas de lançamento em "AAAA-MM-DD".
 "use strict";

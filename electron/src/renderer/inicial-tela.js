@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela da Inicial decorativa com nome: letra grande + 1 ou 2 nomes e enfeites encaixados, prévia 3D montada.
 // Nomes e enfeites podem ser arrastados na prévia.
 // Cada peça sai numa placa própria do 3MF (sem AMS, sem pausas).

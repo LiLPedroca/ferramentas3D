@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Projeto completo do Anycubic Slicer Next (Metadata/project_settings.config) para a Kobra X 0.4.
 // Sem o projeto completo o Anycubic ignora as cores dos filamentos do 3MF (o branco abria verde).
 // O modelo embutido tem um filamento só; aqui ele é repetido para cada cor, no material escolhido.

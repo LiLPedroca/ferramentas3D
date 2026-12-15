@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Backup em UM arquivo .zip: "dados.json" (o backup de sempre) + os arquivos de Minhas Impressões em
 // "impressoes/<nome da impressão> [<id>].<ext>". O nome legível ajuda a achar o arquivo abrindo o .zip no
 // Windows; o [id] diz a qual impressão ele pertence ao restaurar.

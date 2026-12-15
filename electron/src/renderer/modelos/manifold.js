@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Motor de geometria Manifold (WASM, licença Apache 2.0): união, diferença e contorno de verdade.
 // Na tela, os bytes do .wasm vêm do processo principal (o file:// não deixa o WASM ser baixado).
 import Module from "manifold-3d";

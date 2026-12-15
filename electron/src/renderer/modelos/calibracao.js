@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // "Real × modelo": compara o que foi medido na peça impressa com o modelo e resume, por filamento,
 // quanto os furos, os pinos e as medidas externas costumam sair diferentes.
 // Furos e pinos: diferença em mm (a impressora erra uma quantidade fixa nas paredes curvas).

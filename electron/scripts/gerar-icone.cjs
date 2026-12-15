@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Gera recursos/icone.ico (16 a 256 px, PNG dentro do ICO) e recursos/icone.png a partir de
 // recursos/icone.svg, desenhando o SVG no Chromium do próprio Electron.
 // Uso: npx electron scripts/gerar-icone.cjs

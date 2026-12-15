@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Monta o HTML do orçamento para virar PDF (e para a prévia na tela). Todo texto do usuário é escapado.
 "use strict";
 

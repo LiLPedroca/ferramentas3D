@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Número racional exato (numerador/denominador em BigInt).
 // Usado para todo o cálculo de dinheiro: sem erro de ponto flutuante.
 // Arredondamento para centavos só na exibição (paraReais).

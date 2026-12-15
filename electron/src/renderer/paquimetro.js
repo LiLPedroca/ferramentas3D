@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Paquímetro do Visualizador 3D.
 // "Paquímetro": passe o mouse na peça e ele corta naquela altura (como uma camada) e mostra só o que importa:
 // Ø de dentro e Ø de fora. O clique deixa a medida fixa na peça.

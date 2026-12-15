@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela do Conversor SVG: escolhe a imagem, ajusta as opções e salva o vetor.
 import { mostrarAviso } from "./shell.js";
 import { ligarZonaArquivos, ROTULO_TAMANHO } from "./util-tela.js";

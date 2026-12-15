@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Palavras decorativas: até 3 linhas centralizadas, cada uma com sua fonte e tamanho.
 // "placa": texto em relevo sobre uma base (contorno, retangular ou cápsula).
 // "letreiro": letras com a espessura toda, ligadas entre si e a uma barra embaixo (fica em pé).

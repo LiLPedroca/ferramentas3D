@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Modelo de orçamento: itens, totais, condições e situação.
 // CommonJS: usado no processo principal (grava e gera o PDF) e na tela (totais ao vivo).
 "use strict";

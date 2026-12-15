@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Fotos HEIC/HEIF (padrão do iPhone): o Chromium não abre, então o processo principal decodifica
 // com o libheif (WASM, pelo pacote heic-decode) e devolve os pixels RGBA para a tela.
 const { ErroValidacao } = require("../core/validacao.cjs");

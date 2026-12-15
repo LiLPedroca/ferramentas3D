@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Estoque de produtos: depois de cada mudança em orçamentos ou vendas, acerta as reservas e
 // saídas de cada produto (regras em core/estoque-produtos.cjs). Uma conciliação de cada vez.
 "use strict";

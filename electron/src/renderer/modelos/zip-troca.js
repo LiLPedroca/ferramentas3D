@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 import { inflateSync, deflateSync, strToU8 } from 'three/examples/jsm/libs/fflate.module.js';
 
 // Troca só alguns arquivos de um ZIP e copia o resto como já está, sem

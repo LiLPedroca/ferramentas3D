@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Sincronização dos dados com a conta na nuvem (Firestore).
 // Os arquivos JSON continuam sendo a fonte do programa: sem internet tudo funciona e,
 // quando a conexão volta, o que mudou aqui sobe e o que mudou nos outros PCs desce.

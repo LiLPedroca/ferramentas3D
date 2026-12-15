@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Exportação de modelos: STL binário e 3MF com uma peça por cor (para impressão multicolorida).
 import { BufferGeometry } from "three";
 import { zipSync, strToU8 } from "three/examples/jsm/libs/fflate.module.js";

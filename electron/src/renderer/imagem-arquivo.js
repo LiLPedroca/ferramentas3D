@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Abre imagens escolhidas pelo usuário. PNG, JPEG e WebP o Chromium abre sozinho; HEIC/HEIF (fotos do
 // iPhone) é decodificado pelo processo principal (window.imagens) e volta como pixels RGBA.
 import { ehHeic } from "../core/metadados.js";

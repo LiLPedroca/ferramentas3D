@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Cópia do cálculo da Calculadora 3D guardada junto do produto, do item do orçamento e da venda.
 // Mudanças futuras de preços ou configurações não alteram esta cópia.
 "use strict";

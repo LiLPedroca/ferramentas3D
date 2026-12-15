@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Prévia 2D de chaveiros, vista de cima: camadas coloridas e a argola arrastável pela borda.
 // modelo: { camadas: [{ lacos, cor }], perimetro, argola: { t, centro, raio, afastamento }, caixa: { min, max } }
 // Com várias argolas: modelo.argolas = [argola, ...] (cada uma arrastável; aoSoltar(t, indice)).

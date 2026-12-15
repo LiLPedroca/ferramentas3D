@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Marca Criae3D nos arquivos exportados: entra no nome do arquivo ("Maria - Criae3D.3mf") e dentro dele
 // (3MF: título, designer e direitos; STL: cabeçalho). Na tela o usuário só digita o nome.
 import { trocarNoZip } from "./zip-troca.js";

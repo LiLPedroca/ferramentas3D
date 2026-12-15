@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Nome no copo: o nome do cliente em relevo sobre uma base decorativa, em duas partes fechadas (base e
 // letras). Sem argola nem furo: a peça sai reta na mesa e é moldada no copo. Geometria em mm com o Manifold.
 // Detalhes decorativos (moldura, sombra) saem na cor das letras.

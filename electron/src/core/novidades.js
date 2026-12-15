@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Avisos de novidade: aparecem uma vez, ao abrir uma ferramenta que mudou numa atualização.
 // Cada aviso vale para quem já usava o programa antes da versão em que a mudança chegou.
 

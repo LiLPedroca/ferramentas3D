@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Gera a prévia (<id>.bin.gz) de um copo do catálogo a partir do <id>.3mf de malha única já em assets/copos.
 // Uso: node scripts/preparar-copo.mjs 4
 // Mesmo formato do preparar-copos.mjs (copos 1 a 3), sem as escalas específicas do Copo 3.

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Cálculos do paquímetro: distância entre faces, profundidade e diâmetro de furos e pinos.
 // Trabalha com a malha em triângulos soltos (Float32Array x,y,z por vértice), nas coordenadas da peça.
 import { Triangle, Vector3 } from "three";

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Gravação dos dados do usuário em arquivos JSON na pasta de dados do programa.
 // Cada gravação: grava num .tmp, copia o arquivo atual para .bak e renomeia (troca atômica).
 // Assim, uma queda de energia no meio da gravação não corrompe os dados.

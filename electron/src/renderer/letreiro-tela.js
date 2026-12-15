@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela do Letreiro com frase: palavra grande em pé + até 2 frases (com emoji e arabesco) e enfeites
 // encaixados, prévia 3D montada. Frases e enfeites podem ser arrastados na prévia.
 // Cada peça sai numa placa própria do 3MF (sem AMS, sem pausas).

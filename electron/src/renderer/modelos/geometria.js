@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Geometria dos modelos personalizados: texto em relevo (opentype.js) e bases com argola.
 // Unidades em milímetros. Z para cima, base apoiada em z = 0.
 import * as THREE from "three";

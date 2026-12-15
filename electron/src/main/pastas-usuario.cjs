@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Pastas do usuário: tudo o que o programa salva fica organizado em Documentos\Programa Ferramentas 3D,
 // uma pasta para cada tipo de arquivo. Cada "Salvar" já abre na pasta certa (o usuário pode mudar).
 "use strict";

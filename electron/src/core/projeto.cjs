@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // "Meus modelos": chaveiros e placas salvos para reabrir e reeditar (CommonJS: processo principal e testes).
 // Guarda as opções da ferramenta (como a tela as usa), uma miniatura e, no logo e na caneca, a imagem reduzida.
 "use strict";

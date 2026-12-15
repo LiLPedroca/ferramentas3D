@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // STL e 3MF no 2D para 3D: a peça vista de cima vira uma imagem (o que se vê olhando a mesa de cima).
 // 3MF com cores: cada pedaço sai com a sua cor. Sem cores (STL): cada altura vira uma cor
 // (a base numa cor, o relevo em outra), para o 2D para 3D separar as partes.

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // GERADO por scripts/gerar-enfeites.mjs: não editar à mão.
 // Enfeites da Inicial decorativa: ícones preenchidos do Phosphor Icons (https://phosphoricons.com),
 // convertidos em laços de pontos (décimos do quadro 256 × 256, Y para cima). Licença do Phosphor:

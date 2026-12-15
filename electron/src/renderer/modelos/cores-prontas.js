@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Cores prontas dos modelos: as 13 com tinta de Minhas Impressões (Transparente fica de fora).
 // Toda cor de modelo é uma delas; uma cor antiga fora da lista vira a mais parecida.
 import modeloImpressao from "../../core/impressao.cjs";

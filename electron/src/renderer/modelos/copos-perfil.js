@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 import referencia from '../assets/copos/perfil-petg.json' with { type: 'json' };
 import kobra from '../assets/fatiador/projeto-kobra-x.json' with { type: 'json' };
 

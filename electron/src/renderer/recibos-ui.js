@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Janela "Recibos": os pagamentos de uma venda, um por linha, com o recibo de cada um
 // (gerar, abrir de novo com o mesmo número e enviar pelo WhatsApp). Usada no histórico de
 // orçamentos e no Financeiro.

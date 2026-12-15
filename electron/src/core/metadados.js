@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Leitura e remoção de metadados de imagens JPEG, PNG e WebP, direto nos bytes.
 // A remoção copia só os blocos necessários para a imagem: os pixels não são recodificados.
 // HEIC (fotos do iPhone): só leitura. A cópia limpa sai em JPEG, feita pela tela.

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Encaixes e tolerâncias: folga recomendada entre pino e furo, e a peça de teste para calibrar.
 // Folga = diferença total de diâmetro (furo − pino), em mm.
 import { secaoDoTexto } from "./chaveiro.js";

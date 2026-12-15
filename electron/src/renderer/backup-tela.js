@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela de Backup e armazenamento.
 import { ROTULO_TAMANHO } from "./util-tela.js";
 import { confirmar, mostrarAviso, registrarAoAbrir } from "./shell.js";

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Serviço dos dados de teste: recriar o cliente e o produto de teste e limpar os orçamentos e vendas de teste.
 // Nunca toca em cadastros reais: só itens marcados com "teste": true ou com os ids fixos de teste.
 "use strict";

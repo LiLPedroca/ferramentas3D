@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Firestore pela API REST (sem SDK): gravar itens, buscar o que mudou e ler partes de itens grandes.
 // Tudo fica em usuarios/<uid>/<colecao>/<id>. Itens grandes: usuarios/<uid>/partes/<colecao>~<id>~<n>.
 "use strict";

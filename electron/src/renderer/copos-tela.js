@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 import { CATALOGO_COPOS, COPOS_EM_AJUSTE, COPOS_MULTIPARTES, COPO_NA_MESA, lerPacoteCopo, aplicarCores, coresIniciais, pintadasValidas } from './modelos/copos.js';
 import { colorir3mf, colorir3mfMultipartes, gerarStlNativoCopo, pinturaPorPartes, stlComLogos } from './modelos/copos-exportar.js';
 import { lerPacoteRegioes } from './modelos/copos-regioes.js';

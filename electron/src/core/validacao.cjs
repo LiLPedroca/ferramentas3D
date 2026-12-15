@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Base comum de validação dos cadastros (produtos, clientes, configurações...).
 // Erros desta classe têm mensagem pronta para mostrar ao usuário.
 "use strict";

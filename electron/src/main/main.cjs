@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Processo principal do Electron: cria a janela e cuida da atualização pelo GitHub.
 const path = require("node:path");
 const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } = require("electron");

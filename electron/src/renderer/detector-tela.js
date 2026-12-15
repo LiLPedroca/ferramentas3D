@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Tela "Detector de IA e metadados": para cada imagem mostra os indícios de IA (com onde e o que foi achado),
 // todos os metadados que ela carrega, e salva cópias sem metadados (os originais nunca são alterados).
 import { detectarIA, RESUMOS } from "../core/detector-ia.js";

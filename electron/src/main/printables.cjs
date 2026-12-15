@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Consulta o Printables a partir do processo principal (a tela não acessa a internet).
 // Guarda as buscas por 5 minutos e só baixa miniaturas que vieram nas buscas.
 "use strict";

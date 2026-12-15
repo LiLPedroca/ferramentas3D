@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Google Drive para computador: achar a pasta "Meu Drive" e levar a pasta Modelos 3D para lá.
 // O programa não fala com o Google: o próprio Drive para computador sobe os arquivos.
 "use strict";

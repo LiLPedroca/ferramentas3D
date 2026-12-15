@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Cria o desenhista 3D (WebGL). Em alguns computadores (driver de vídeo antigo, acesso remoto, máquina virtual)
 // o WebGL não liga: o processo principal já pede o modo por software (SwiftShader), e se nem assim der,
 // a tela mostra um aviso em português e o resto da ferramenta continua funcionando.

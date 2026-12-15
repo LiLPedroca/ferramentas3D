@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // PDV (caixa): venda no balcão com produtos do catálogo ou item avulso, recebimento de vendas a
 // receber, vendas de hoje (recibo e cancelar) e consulta de produtos.
 // "Abrir PDV" deixa ESTE computador no modo caixa (guardado só aqui, no localStorage): a tela fica

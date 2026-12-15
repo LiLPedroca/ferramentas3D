@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Emojis nas frases do Letreiro: as fontes não têm emoji, então cada emoji comum vira uma figura do
 // catálogo de enfeites (Phosphor), desenhada na mesma linha do texto.
 

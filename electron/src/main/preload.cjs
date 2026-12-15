@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Ponte entre a tela e o processo principal. A tela só enxerga estas funções.
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 

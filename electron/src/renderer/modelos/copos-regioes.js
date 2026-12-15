@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Partes (regiões) dos copos para a pintura "Por partes".
 //
 // O copo nativo (assets/copos/<id>.3mf) é uma malha única pintada triângulo a triângulo (paint_color,

@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Grupos e ferramentas da tela inicial. Só entram ferramentas que já funcionam;
 // um grupo sem ferramenta pronta não aparece.
 // "tela" é o id da tela que a ferramenta abre (registrada no app).

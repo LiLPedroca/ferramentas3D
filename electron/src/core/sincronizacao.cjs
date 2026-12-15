@@ -1,3 +1,5 @@
+// Programa Ferramentas 3D. Copyright (c) 2026 Pedro Henrique Marques Silva. Todos os direitos reservados.
+// Uso, cópia, modificação ou distribuição sem autorização escrita do autor são proibidos. Ver LICENSE.
 // Sincronização com a nuvem (regras puras, sem rede): o que sobe, o que desce e como juntar.
 // Cada item é comparado com o "base": o resumo (hash) do item na última sincronização.
 //   - mudou só aqui      -> sobe
